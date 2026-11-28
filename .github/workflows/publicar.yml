@@ -25,7 +25,7 @@ jobs:
     env:
       TZ: America/Santiago
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-      IG_USER_ID: ${{ vars.IG_USER_ID || '17841475187456968' }}
+      IG_USER_ID: ${{ vars.IG_USER_ID || '17841475167456968' }}
       IG_API_BASE: ${{ vars.IG_API_BASE || 'https://graph.instagram.com' }}
       FB_PAGE_ID: ${{ vars.FB_PAGE_ID || '61596771011064' }}
       FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}

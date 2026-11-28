@@ -593,7 +593,18 @@ async function resolverCuentaFacebook() {
   const paginas = await get('me/accounts?fields=id,name,instagram_business_account{id,username}').then((j) => j.data || []);
   log(`Páginas visibles: ${paginas.map((x) => `${x.name} (${x.id})${x.instagram_business_account ? ' → IG @' + x.instagram_business_account.username : ' sin Instagram vinculado'}`).join('; ') || 'ninguna'}`);
   const pag = paginas.find((x) => x.instagram_business_account);
-  if (!pag) throw new Error('El token de Facebook no ve ninguna página con Instagram vinculado. Revisa permisos (instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement) y que @mareausiv esté vinculada a la página Marea.');
+  if (!pag) {
+    // Token del caso de uso "API de Instagram (inicio de sesión unificado)": no ve páginas, pero sí la cuenta de Instagram directo.
+    for (const id of [...new Set([cfg.igUserId, '17841475167456968'].filter(Boolean))]) {
+      const ig = await get(`${id}?fields=id,username`).catch((e) => { log(`Instagram ${id} no accesible: ${e.message}`); return null; });
+      if (ig?.username) {
+        cfg.igUserId = ig.id;
+        log(`Sin página visible; uso Instagram @${ig.username} (${ig.id}) directo con el token`);
+        return;
+      }
+    }
+    throw new Error('El token de Facebook no ve ninguna página con Instagram vinculado. Revisa permisos (instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement) y que @mareausiv esté vinculada a la página Marea.');
+  }
   cfg.igUserId = pag.instagram_business_account.id;
   log(`Usando Instagram @${pag.instagram_business_account.username} (${cfg.igUserId}) de la página ${pag.name}`);
 }
