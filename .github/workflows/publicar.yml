@@ -90,3 +90,22 @@ jobs:
 
       - name: Publicar (con control de duplicados)
         run: node publicar-parte.mjs --publicar
+
+      - name: Guardar el resultado del día en la rama "medios" (para el aviso por correo)
+        if: always()
+        run: |
+          HOY=$(date +%F)
+          [ -f "medios/resultado-$HOY.json" ] || node -e "
+            const fs=require('fs');const h='$HOY';
+            const wsp='🎣 *Marea · publicación del '+h+'*\n\n⚠️ El robot falló antes de publicar. Revisa GitHub → marea → Actions.\n\n👉 marea.usiv.cl';
+            fs.mkdirSync('medios',{recursive:true});
+            fs.writeFileSync('medios/resultado-'+h+'.json',JSON.stringify({fecha:h,ok:false,error:'El flujo falló antes de publicar',resultados:[],wsp},null,1));"
+          cp "medios/resultado-$HOY.json" /tmp/
+          git config user.name  "marea-bot"
+          git config user.email "marea-bot@users.noreply.github.com"
+          git fetch origin medios
+          git switch -f -C medios origin/medios
+          cp "/tmp/resultado-$HOY.json" .
+          git add "resultado-$HOY.json"
+          git commit -m "Resultado $HOY" || echo "sin cambios"
+          git push origin medios

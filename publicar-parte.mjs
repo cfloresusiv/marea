@@ -46,6 +46,35 @@ const cfg = {
   historias: (process.env.HISTORIAS || 'si').toLowerCase() !== 'no', // publica también el reel como historia
 };
 const log = (...a) => console.log(new Date().toISOString(), ...a);
+
+// ---------- resultado del día (para el aviso por correo / WhatsApp) ----------
+const resultados = []; // { tipo, archivo, estado: 'publicado'|'ya estaba'|'error', id?, link?, error? }
+async function enlace(id) {
+  try {
+    const r = await fetch(`${cfg.igBase}/${cfg.ver}/${id}?fields=permalink&access_token=${encodeURIComponent(cfg.igToken)}`).then((x) => x.json());
+    return r.permalink || '';
+  } catch { return ''; }
+}
+function guardarResultado(hoy, outDir, errorGeneral) {
+  if (PRUEBA || !outDir) return;
+  const ok = !errorGeneral && resultados.length > 0 && resultados.every((r) => r.estado !== 'error');
+  const iconos = { publicado: '✅', 'ya estaba': '☑️', error: '❌' };
+  const lineas = resultados.map((r) => `${iconos[r.estado]} ${r.tipo}: ${r.estado}${r.link ? `\n${r.link}` : ''}${r.error ? ` (${r.error.slice(0, 140)})` : ''}`);
+  const wsp = [
+    `🎣 *Marea · publicación del ${hoy}*`,
+    '',
+    ok ? '¡Todo publicado en redes! 🙌' : '⚠️ Hubo problemas con la publicación de hoy.',
+    '',
+    ...lineas,
+    ...(errorGeneral ? [`❌ ${errorGeneral.slice(0, 200)}`] : []),
+    '',
+    '👉 Revisa tu playa en marea.usiv.cl',
+    '📲 IG y TikTok @mareausiv',
+  ].join('\n');
+  const data = { fecha: hoy, ok, error: errorGeneral || null, resultados, wsp };
+  try { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, `resultado-${hoy}.json`), JSON.stringify(data, null, 1)); log(`Resultado guardado: resultado-${hoy}.json (${ok ? 'ok' : 'con errores'})`); }
+  catch (e) { log('No pude guardar el resultado:', e.message); }
+}
 // Los tokens de Facebook (EAA…) solo funcionan en graph.facebook.com; los de Instagram (IG…) en graph.instagram.com.
 if (cfg.igToken.startsWith('EAA')) cfg.igBase = 'https://graph.facebook.com';
 else if (cfg.igToken.startsWith('IG')) cfg.igBase = 'https://graph.instagram.com';
@@ -461,6 +490,7 @@ async function contenidoEspecies(browser, hoy, dia, outDir) {
   return out;
 }
 
+const tipoPost = (post) => (post.reel ? 'Reel' : /^tip-/.test(post.archivo) ? 'Tip' : /^especie-/.test(post.archivo) ? 'Especie de la semana' : /^normativa-/.test(post.archivo) ? 'Pesca responsable' : /^aviso-/.test(post.archivo) ? 'Aviso de temporada' : 'Post');
 export async function publicar(hoy, outDir, posts) {
   if (!cfg.igToken || !cfg.igUserId || !cfg.publicUrl) throw new Error('Faltan IG_ACCESS_TOKEN, IG_USER_ID o PUBLIC_URL');
   const espera = Number(process.env.ESPERA_MAX_SEG || 0);
@@ -470,9 +500,17 @@ export async function publicar(hoy, outDir, posts) {
     const url = `${cfg.publicUrl}/${post.archivo}`;
     if (ya.captions.includes(huella(post.ig)) && !args.has('--forzar')) {
       log(`Ya estaba publicado hoy en Instagram, lo salto: ${post.archivo}`);
+      resultados.push({ tipo: tipoPost(post), archivo: post.archivo, estado: 'ya estaba' });
     } else {
-      try { log('Instagram publicado:', await (post.reel ? publicarReelInstagram(url, post.ig) : publicarInstagram(url, post.ig))); }
-      catch (e) { log('ERROR Instagram:', e.message); process.exitCode = 1; continue; }
+      try {
+        const id = await (post.reel ? publicarReelInstagram(url, post.ig) : publicarInstagram(url, post.ig));
+        log('Instagram publicado:', id);
+        resultados.push({ tipo: tipoPost(post), archivo: post.archivo, estado: 'publicado', id, link: await enlace(id) });
+      } catch (e) {
+        log('ERROR Instagram:', e.message); process.exitCode = 1;
+        resultados.push({ tipo: tipoPost(post), archivo: post.archivo, estado: 'error', error: e.message });
+        continue;
+      }
       if (cfg.fbToken && cfg.fbPageId) {
         try { log('Facebook publicado:', await (post.reel ? publicarVideoFacebook(url, post.fb) : publicarFacebook(url, post.fb))); }
         catch (e) { log('ERROR Facebook:', e.message); process.exitCode = 1; }
@@ -480,10 +518,18 @@ export async function publicar(hoy, outDir, posts) {
     }
     if (post.reel && cfg.historias) {
       const ya2 = await publicadoHoyEnInstagram(hoy);
-      if (ya2.historiaHoy && !args.has('--forzar')) log('Ya hay historia de hoy, la salto.');
-      else {
-        try { log('Historia de Instagram publicada:', await publicarHistoriaInstagram(url)); }
-        catch (e) { log('ERROR historia Instagram:', e.message); }
+      if (ya2.historiaHoy && !args.has('--forzar')) {
+        log('Ya hay historia de hoy, la salto.');
+        resultados.push({ tipo: 'Historia', archivo: post.archivo, estado: 'ya estaba' });
+      } else {
+        try {
+          const id = await publicarHistoriaInstagram(url);
+          log('Historia de Instagram publicada:', id);
+          resultados.push({ tipo: 'Historia', archivo: post.archivo, estado: 'publicado', id });
+        } catch (e) {
+          log('ERROR historia Instagram:', e.message);
+          resultados.push({ tipo: 'Historia', archivo: post.archivo, estado: 'error', error: e.message });
+        }
       }
     }
   }
@@ -507,8 +553,14 @@ async function main() {
     posts = await generar(hoy, dia, outDir);
   }
   if (!soloGenerar) {
-    await resolverCuentaFacebook();
-    await publicar(hoy, outDir, posts);
+    try {
+      await resolverCuentaFacebook();
+      await publicar(hoy, outDir, posts);
+      guardarResultado(hoy, outDir);
+    } catch (e) {
+      guardarResultado(hoy, outDir, e.message);
+      throw e;
+    }
   }
 }
 
