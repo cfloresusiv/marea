@@ -1,0 +1,7 @@
+node_modules/
+.env
+salida/
+medios/
+.frames-*
+estado.json
+publicar.log

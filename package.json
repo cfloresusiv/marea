@@ -1,0 +1,16 @@
+{
+  "name": "marea-social",
+  "version": "1.0.0",
+  "description": "Publica automáticamente el parte de pesca diario de Marea (marea.usiv.cl) en Instagram y Facebook",
+  "type": "module",
+  "main": "publicar-parte.mjs",
+  "scripts": {
+    "prueba": "node publicar-parte.mjs --prueba",
+    "publicar": "node publicar-parte.mjs",
+    "renovar-token": "node publicar-parte.mjs --renovar-token"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
+}

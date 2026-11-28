@@ -1,0 +1,467 @@
+#!/usr/bin/env node
+// Marea · publicador automático del parte de pesca diario
+// Lee el parte real de marea.usiv.cl, genera la imagen y publica en Instagram (y Facebook si hay token).
+//
+// Uso:
+//   node publicar-parte.mjs --prueba         genera imágenes y textos en ./salida sin publicar
+//   node publicar-parte.mjs                  publica el parte del día (una sola vez por día)
+//   node publicar-parte.mjs --forzar         publica aunque ya se haya publicado hoy
+//   node publicar-parte.mjs --renovar-token  renueva el token de Instagram (60 días) y actualiza .env
+
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const DIR = path.dirname(fileURLToPath(import.meta.url));
+const args = new Set(process.argv.slice(2));
+const PRUEBA = args.has('--prueba');
+
+// ---------- configuración ----------
+function cargarEnv() {
+  const f = path.join(DIR, '.env');
+  if (!fs.existsSync(f)) return;
+  for (const linea of fs.readFileSync(f, 'utf8').split(/\r?\n/)) {
+    const m = linea.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+}
+cargarEnv();
+const cfg = {
+  igToken: process.env.IG_ACCESS_TOKEN || '',
+  igUserId: process.env.IG_USER_ID || '',
+  igBase: (process.env.IG_API_BASE || 'https://graph.instagram.com').replace(/\/$/, ''),
+  ver: process.env.GRAPH_VERSION || 'v21.0',
+  fbPageId: process.env.FB_PAGE_ID || '',
+  fbToken: process.env.FB_PAGE_TOKEN || '',
+  publicDir: process.env.PUBLIC_DIR || path.join(DIR, 'salida'),
+  publicUrl: (process.env.PUBLIC_URL || '').replace(/\/$/, ''),
+  mareaUrl: process.env.MAREA_URL || 'https://marea.usiv.cl/#hoy',
+  tipDays: (process.env.TIP_DAYS || '2,4,6').split(',').map(Number),
+  formato: (process.env.FORMATO || 'reel').toLowerCase(), // reel | imagen | ambos
+  historias: (process.env.HISTORIAS || 'si').toLowerCase() !== 'no', // publica también el reel como historia
+};
+const log = (...a) => console.log(new Date().toISOString(), ...a);
+
+// ---------- 1. leer el parte desde marea.usiv.cl ----------
+async function leerParte(browser) {
+  const page = await browser.newPage({ viewport: { width: 430, height: 932 }, locale: 'es-CL', timezoneId: 'America/Santiago' });
+  await page.goto(cfg.mareaUrl, { waitUntil: 'networkidle', timeout: 60000 });
+  const omitir = page.getByRole('button', { name: /omitir/i });
+  if (await omitir.count()) await omitir.first().click().catch(() => {});
+  await page.getByText('MEJOR MOMENTO', { exact: false }).first().waitFor({ timeout: 45000 });
+  await page.waitForTimeout(1500);
+  const texto = await page.evaluate(() => (document.querySelector('main') || document.body).innerText);
+  await page.close();
+  return parsearParte(texto);
+}
+
+const soloEmoji = (s) => s.length <= 4 && !/[\p{L}\p{N}]/u.test(s);
+
+export function parsearParte(texto) {
+  const L = texto.split('\n').map((s) => s.trim()).filter(Boolean);
+  const idx = (re, desde = 0) => L.findIndex((s, i) => i >= desde && re.test(s));
+  const p = { fecha: '', playa: '', indice: '', etiqueta: '', horario: '', chips: [], aviso: null, oleaje: null, agua: null, luna: null, tips: [], colores: [] };
+
+  const iF = idx(/^(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo),/i);
+  if (iF >= 0) p.fecha = L[iF].replace(',', '').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+  const iP = idx(/·/);
+  if (iP >= 0) p.playa = L[iP].replace(/[›>]/g, '').replace(/^[^\p{L}]+/u, '').trim();
+
+  const iMM = idx(/^MEJOR MOMENTO$/i);
+  if (iMM < 0) throw new Error('No encontré "MEJOR MOMENTO" en la página: ¿cambió el diseño de marea.usiv.cl?');
+  p.indice = (L[iMM - 2] || '').match(/^\d{1,3}$/) ? L[iMM - 2] : '';
+  p.etiqueta = L[iMM - 1] || '';
+  p.horario = L[iMM + 1] || '';
+  for (let i = iMM + 2; i < L.length && i < iMM + 8; i++) {
+    if (/armar|personas|👥/i.test(L[i])) break;
+    p.chips.push(L[i]);
+  }
+  const iAv = idx(/^precauci[oó]n|^alerta|^atenci[oó]n/i);
+  if (iAv >= 0 && iAv < iMM) p.aviso = { titulo: L[iAv], detalle: L[iAv + 1] || '' };
+
+  const dato = (nombre) => {
+    const i = idx(new RegExp('^' + nombre + '$', 'i'), iMM);
+    return i >= 0 ? { valor: L[i + 1] || '', sub: L[i + 2] || '' } : null;
+  };
+  p.oleaje = dato('Oleaje');
+  p.agua = dato('Agua');
+  p.luna = dato('Luna');
+
+  // Consejos de "Color del agua y señuelos"
+  const iC = idx(/COLOR DEL AGUA/i);
+  const iS = idx(/COLORES DE SEÑUELO/i);
+  if (iC >= 0) {
+    const fin = iS > iC ? iS : Math.min(L.length, iC + 30);
+    for (let i = iC + 1; i < fin - 1; i++) {
+      if (soloEmoji(L[i]) && !soloEmoji(L[i + 1]) && L[i + 2] && L[i + 2].length > 40) {
+        p.tips.push({ emoji: L[i], titulo: L[i + 1], texto: L[i + 2] });
+      }
+    }
+  }
+  if (iS >= 0) {
+    for (let i = iS + 1; i < L.length && p.colores.length < 6; i++) {
+      if (/por qu[eé]|gu[ií]a|^✅/i.test(L[i])) break;
+      p.colores.push(L[i]);
+    }
+  }
+  return p;
+}
+
+// ---------- 2. generar imágenes ----------
+const PEZ = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><path d="M30 38 Q45 22 66 38 Q45 54 30 38Z" fill="#fff"/><path d="M30 38 L18 29 L18 47Z" fill="#fff"/><circle cx="58" cy="35" r="2.6" fill="#0b5fd6"/><path d="M14 62 Q27 52 40 60 T66 60 T88 56" stroke="#bfe6ff" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`;
+const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function lienzo(inner) {
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  html,body{margin:0;width:1080px;height:1080px;overflow:hidden}
+  body{background:linear-gradient(180deg,#2fb4ff,#1a7ff0 50%,#0a4fb8);font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif;color:#fff}
+  .box{position:relative;width:1080px;height:1080px;box-sizing:border-box;padding:64px 72px}
+  .card{background:rgba(255,255,255,.15);border-radius:32px}
+  .chip{display:inline-block;background:rgba(255,255,255,.2);border-radius:99px;padding:10px 24px;font-size:30px;font-weight:600;margin:0 10px 10px 0}
+  .foot{position:absolute;left:72px;right:72px;bottom:48px;display:flex;justify-content:space-between;font-size:32px;font-weight:700}
+  </style></head><body><div class="box">${inner}</div></body></html>`;
+}
+
+export function htmlParte(p) {
+  const stat = (e, t, d) => d ? `<div class="card" style="padding:22px 26px"><div style="font-size:26px;opacity:.9">${e} ${t}</div><div style="font-size:44px;font-weight:800">${esc(d.valor)}</div><div style="font-size:24px;opacity:.85">${esc(d.sub)}</div></div>` : '';
+  return lienzo(`
+  <div style="display:flex;justify-content:space-between;align-items:center"><div style="display:flex;align-items:center;gap:14px">${PEZ(80)}<span style="font-size:44px;font-weight:800">Parte de pesca</span></div><span style="font-size:32px;font-weight:600;opacity:.9">${esc(p.fecha)}</span></div>
+  <div style="font-size:56px;font-weight:800;margin-top:14px">🏖️ ${esc(p.playa)}</div>
+  <div class="card" style="display:flex;align-items:center;gap:40px;margin-top:26px;padding:30px 36px">
+    <div style="width:220px;height:220px;flex:none;border-radius:50%;border:16px solid #fff;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:80px;font-weight:800;line-height:1">${esc(p.indice)}</div><div style="font-size:26px">${esc(p.etiqueta)}</div></div>
+    <div><div style="font-size:28px;opacity:.9;letter-spacing:2px">MEJOR MOMENTO</div><div style="font-size:76px;font-weight:800">${esc(p.horario)}</div><div style="margin-top:10px">${p.chips.slice(0, 2).map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:22px">${stat('🌊', 'Oleaje', p.oleaje)}${stat('🌡️', 'Agua', p.agua)}${stat('🌙', 'Luna', p.luna)}</div>
+  ${p.aviso ? `<div style="margin-top:22px;background:#ffd76a;color:#5a3d00;border-radius:24px;padding:18px 26px;font-size:30px;font-weight:700">⚠️ ${esc(p.aviso.titulo)}. ${esc(p.aviso.detalle)}</div>` : ''}
+  <div class="foot"><span>Parte completo y otras playas 👉</span><span>marea.usiv.cl</span></div>`);
+}
+
+const COLORES_CSS = { negro: '#111', 'azul marino': '#14215e', 'morado oscuro': '#3d1a5e', blanco: '#fff', plateado: 'linear-gradient(135deg,#ddd,#888)', verde: '#2e7d32', rosado: '#ff6fae', natural: '#c9a46b', transparente: 'rgba(255,255,255,.35)' };
+function cssColor(nombre) {
+  const n = nombre.toLowerCase();
+  for (const [k, v] of Object.entries(COLORES_CSS)) if (n.includes(k)) return v;
+  if (/rojo|naranja/.test(n)) return 'linear-gradient(135deg,#e53935,#ff9800)';
+  if (/amarillo|chartreuse/.test(n)) return '#c6ff00';
+  return 'rgba(255,255,255,.5)';
+}
+
+export function htmlTip(p, tip) {
+  const muestras = p.colores.slice(0, 5).map((c) => `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:170px"><div style="width:96px;height:96px;border-radius:50%;background:${cssColor(c)};border:6px solid #fff"></div><div style="font-size:24px;text-align:center;line-height:1.15">${esc(c)}</div></div>`).join('');
+  return lienzo(`
+  <div style="display:flex;align-items:center;gap:14px">${PEZ(80)}<span style="font-size:44px;font-weight:800">Tip de pescador</span></div>
+  <div style="font-size:66px;font-weight:800;line-height:1.08;margin-top:22px">${esc(tip.emoji)} ${esc(tip.titulo)}</div>
+  <div class="card" style="font-size:36px;line-height:1.35;margin-top:28px;padding:28px 32px">${esc(tip.texto)}</div>
+  ${muestras ? `<div style="font-size:34px;font-weight:800;margin-top:34px">🎣 Colores de señuelo sugeridos hoy</div><div style="display:flex;justify-content:space-between;margin-top:18px">${muestras}</div>` : ''}
+  <div class="foot"><span>Consejo de pescador local</span><span>marea.usiv.cl</span></div>`);
+}
+
+async function renderizar(browser, html, archivo) {
+  const page = await browser.newPage({ viewport: { width: 1080, height: 1080 }, deviceScaleFactor: 1 });
+  await page.setContent(html, { waitUntil: 'load' });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: archivo, type: 'jpeg', quality: 92 });
+  await page.close();
+}
+
+// ---------- 2b. reel vertical animado (1080x1920, 12 s, 30 fps) ----------
+// Todo se dibuja en HTML y se graba cuadro a cuadro: gratis, sin marcas de agua y 100% automático.
+const REEL_SEG = 12, REEL_FPS = 30;
+
+export function htmlReel(p) {
+  const datos = JSON.stringify({
+    playa: p.playa, fecha: p.fecha, indice: Number(p.indice) || 0, etiqueta: p.etiqueta, horario: p.horario,
+    chips: p.chips.slice(0, 3), aviso: p.aviso, oleaje: p.oleaje, agua: p.agua, luna: p.luna,
+  });
+  return `<!doctype html><html><head><meta charset="utf-8"><style>
+  html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0a4fb8}
+  body{font-family:-apple-system,"Segoe UI",Roboto,"Noto Sans",Helvetica,Arial,sans-serif;color:#fff}
+  #bg{position:absolute;inset:0;background:linear-gradient(180deg,#2fb4ff,#1a7ff0 45%,#0a3f9a)}
+  svg.olas{position:absolute;left:0;width:2160px}
+  .esc{position:absolute;left:80px;right:80px;top:300px;opacity:0}
+  .card{background:rgba(255,255,255,.15);border-radius:40px;padding:34px 40px}
+  .chip{display:inline-block;background:rgba(255,255,255,.22);border-radius:99px;padding:14px 30px;font-size:40px;font-weight:700;margin:0 14px 16px 0}
+  #marca{position:absolute;top:150px;left:80px;right:80px;display:flex;align-items:center;gap:16px;font-size:44px;font-weight:800}
+  #cta{position:absolute;left:80px;right:80px;bottom:330px;text-align:center;opacity:0}
+  </style></head><body>
+  <div id="bg"></div>
+  <svg class="olas" id="o1" style="top:1450px;opacity:.25" height="200" viewBox="0 0 2160 200"><path d="${olaPath()}" stroke="#fff" stroke-width="12" fill="none"/></svg>
+  <svg class="olas" id="o2" style="top:1560px;opacity:.15" height="200" viewBox="0 0 2160 200"><path d="${olaPath()}" stroke="#fff" stroke-width="10" fill="none"/></svg>
+  <div id="marca">${PEZ(90)}<span>Marea</span><span id="fecha" style="margin-left:auto;font-size:34px;font-weight:600;opacity:.9"></span></div>
+
+  <div class="esc" id="e1" style="top:560px;text-align:center">
+    <div style="font-size:120px;font-weight:900;line-height:1.02">¿Sale pesca hoy? 🎣</div>
+    <div id="playa1" style="font-size:58px;font-weight:700;margin-top:40px;opacity:.95"></div>
+  </div>
+
+  <div class="esc" id="e2" style="top:470px;text-align:center">
+    <div style="font-size:46px;letter-spacing:3px;opacity:.9">ÍNDICE DE PESCA</div>
+    <svg width="560" height="560" viewBox="0 0 200 200" style="margin-top:30px">
+      <circle cx="100" cy="100" r="84" stroke="rgba(255,255,255,.25)" stroke-width="16" fill="none"/>
+      <circle id="aro" cx="100" cy="100" r="84" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" transform="rotate(-90 100 100)" stroke-dasharray="527.8" stroke-dashoffset="527.8"/>
+      <text id="num" x="100" y="112" text-anchor="middle" font-size="64" font-weight="800" fill="#fff">0</text>
+    </svg>
+    <div id="etq" style="font-size:72px;font-weight:800;margin-top:20px"></div>
+  </div>
+
+  <div class="esc" id="e3" style="top:520px">
+    <div style="font-size:46px;letter-spacing:3px;opacity:.9">MEJOR MOMENTO</div>
+    <div id="hor" style="font-size:128px;white-space:nowrap;font-weight:900;line-height:1.05;margin:16px 0 34px"></div>
+    <div id="chips"></div>
+  </div>
+
+  <div class="esc" id="e4" style="top:420px">
+    <div id="stats" style="display:grid;gap:26px"></div>
+    <div id="aviso" style="margin-top:30px;background:#ffd76a;color:#5a3d00;border-radius:32px;padding:28px 36px;font-size:40px;font-weight:800;display:none"></div>
+  </div>
+
+  <div id="cta"><div style="font-size:52px;font-weight:700">Revisa tu playa en</div><div style="font-size:84px;font-weight:900;margin-top:8px">marea.usiv.cl</div></div>
+
+  <script>
+  const D = ${datos};
+  const $ = (id) => document.getElementById(id);
+  const ease = (x) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
+  const esc = (s) => String(s ?? '').replace(/[&<>]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  $('fecha').textContent = D.fecha;
+  $('playa1').textContent = '📍 ' + D.playa;
+  $('etq').textContent = D.etiqueta;
+  $('hor').textContent = D.horario;
+  $('chips').innerHTML = D.chips.map((c, i) => '<span class="chip" id="c' + i + '">' + esc(c) + '</span>').join('');
+  const st = [['🌊','Oleaje',D.oleaje],['🌡️','Agua',D.agua],['🌙','Luna',D.luna]].filter((x) => x[2]);
+  $('stats').innerHTML = st.map((s, i) => '<div class="card" id="s' + i + '" style="display:flex;align-items:center;gap:30px"><div style="font-size:70px">' + s[0] + '</div><div><div style="font-size:36px;opacity:.9">' + s[1] + '</div><div style="font-size:64px;font-weight:800">' + esc(s[2].valor) + '</div><div style="font-size:32px;opacity:.85">' + esc(s[2].sub) + '</div></div></div>').join('');
+  if (D.aviso) { $('aviso').style.display = 'block'; $('aviso').textContent = '⚠️ ' + D.aviso.titulo + '. ' + D.aviso.detalle; }
+
+  // ventana [ini, fin] con entrada/salida suaves
+  function escena(el, t, ini, fin) {
+    const a = ease((t - ini) / 0.5), b = t > fin - 0.4 ? ease((t - (fin - 0.4)) / 0.4) : 0;
+    const v = t < ini || t > fin ? 0 : a * (1 - b);
+    el.style.opacity = v; el.style.transform = 'translateY(' + ((1 - a) * 80 - b * 60) + 'px)';
+    return v;
+  }
+  window.render = (t) => {
+    $('o1').style.transform = 'translateX(' + (-(t * 90) % 1080) + 'px)';
+    $('o2').style.transform = 'translateX(' + (-(t * 55 + 300) % 1080) + 'px)';
+    escena($('e1'), t, 0, 2.6);
+    escena($('e2'), t, 2.6, 6.0);
+    const k = ease((t - 2.9) / 1.6);
+    $('num').textContent = Math.round(D.indice * k);
+    $('aro').setAttribute('stroke-dashoffset', 527.8 * (1 - (D.indice / 100) * k));
+    escena($('e3'), t, 6.0, 9.0);
+    D.chips.forEach((_, i) => { const c = $('c' + i); const q = ease((t - 6.6 - i * 0.25) / 0.35); c.style.opacity = q; c.style.display = 'inline-block'; c.style.transform = 'scale(' + (0.6 + 0.4 * q) + ')'; });
+    escena($('e4'), t, 9.0, 12.1);
+    st.forEach((_, i) => { const c = $('s' + i); const q = ease((t - 9.2 - i * 0.25) / 0.4); c.style.opacity = q; c.style.transform = 'translateX(' + (1 - q) * 120 + 'px)'; });
+    const cta = ease((t - 9.6) / 0.6); $('cta').style.opacity = cta; $('cta').style.transform = 'scale(' + (0.9 + 0.1 * cta) + ')';
+  };
+  window.render(0);
+  </script></body></html>`;
+}
+function olaPath() {
+  let d = 'M0 100';
+  for (let x = 0; x <= 2160; x += 180) d += ` Q${x + 90} ${x / 180 % 2 ? 160 : 40} ${x + 180} 100`;
+  return d;
+}
+
+export async function crearReel(browser, p, archivo) {
+  const { execFileSync } = await import('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(DIR, '.frames-'));
+  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+  try {
+    await page.setContent(htmlReel(p), { waitUntil: 'load' });
+    await page.waitForTimeout(300);
+    const total = REEL_SEG * REEL_FPS;
+    for (let i = 0; i < total; i++) {
+      await page.evaluate((t) => window.render(t), i / REEL_FPS);
+      await page.screenshot({ path: path.join(tmp, `f${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88 });
+    }
+    // H.264 + pista de audio silenciosa (Instagram/TikTok aceptan mejor videos con audio)
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(REEL_FPS), '-i', path.join(tmp, 'f%04d.jpg'),
+      '-f', 'lavfi', '-i', 'anullsrc=channel_layout=stereo:sample_rate=44100',
+      '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-r', String(REEL_FPS),
+      '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', archivo]);
+  } finally {
+    await page.close();
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// ---------- 3. textos ----------
+function emojiIndice(n) { n = Number(n); return n >= 80 ? '🔥' : n >= 60 ? '👍' : n >= 40 ? '🙂' : '😐'; }
+export function textoParte(p, conLink) {
+  const lugar = p.playa.split('·')[0].trim();
+  const chips = p.chips.length ? `, con ${p.chips.slice(0, 2).join(' y ').toLowerCase()}` : '';
+  const aviso = p.aviso ? ` ⚠️ ${p.aviso.titulo}: ${p.aviso.detalle}` : '';
+  const link = conLink ? 'https://marea.usiv.cl' : 'marea.usiv.cl (link en la bio)';
+  const tagLugar = lugar.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+  return `🏖️ Parte de hoy en ${lugar}: ${p.indice}/100 ${emojiIndice(p.indice)} (${p.etiqueta.toLowerCase()}). La mejor ventana es de ${p.horario.replace('–', ' a ')}${chips}.${aviso}\n\n¿Quién va? 👇 Revisa tu playa en ${link}\n\n#pesca #pescachile #${tagLugar} #partedepesca #pescadeorilla`;
+}
+export function textoTip(tip, conLink) {
+  const link = conLink ? 'https://marea.usiv.cl' : 'marea.usiv.cl (link en la bio)';
+  return `${tip.emoji} ${tip.titulo}\n\n${tip.texto}\n\nGuárdalo para tu próxima salida 🎣 Más consejos según el mar de hoy en ${link}\n\n#tipsdepesca #pescachile #pesca #señuelos #surfcasting`;
+}
+
+// ---------- 4. publicar ----------
+async function graph(url, params) {
+  const res = await fetch(url, { method: 'POST', body: new URLSearchParams(params) });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json.error) throw new Error(`${url.replace(/access_token=[^&]+/, '')} → ${JSON.stringify(json.error || json)}`);
+  return json;
+}
+async function publicarInstagram(imagenUrl, caption) {
+  const base = `${cfg.igBase}/${cfg.ver}/${cfg.igUserId}`;
+  const { id } = await graph(`${base}/media`, { image_url: imagenUrl, caption, access_token: cfg.igToken });
+  for (let i = 0; i < 20; i++) {
+    const r = await fetch(`${cfg.igBase}/${cfg.ver}/${id}?fields=status_code&access_token=${encodeURIComponent(cfg.igToken)}`).then((r) => r.json());
+    if (r.status_code === 'FINISHED') break;
+    if (r.status_code === 'ERROR') throw new Error('Instagram no pudo procesar la imagen: ' + JSON.stringify(r));
+    await new Promise((s) => setTimeout(s, 3000));
+  }
+  const pub = await graph(`${base}/media_publish`, { creation_id: id, access_token: cfg.igToken });
+  return pub.id;
+}
+async function publicarReelInstagram(videoUrl, caption) {
+  const base = `${cfg.igBase}/${cfg.ver}/${cfg.igUserId}`;
+  const { id } = await graph(`${base}/media`, { media_type: 'REELS', video_url: videoUrl, caption, share_to_feed: 'true', access_token: cfg.igToken });
+  for (let i = 0; i < 60; i++) { // los videos tardan más en procesarse (hasta ~5 min)
+    const r = await fetch(`${cfg.igBase}/${cfg.ver}/${id}?fields=status_code&access_token=${encodeURIComponent(cfg.igToken)}`).then((r) => r.json());
+    if (r.status_code === 'FINISHED') break;
+    if (r.status_code === 'ERROR') throw new Error('Instagram no pudo procesar el reel: ' + JSON.stringify(r));
+    await new Promise((s) => setTimeout(s, 5000));
+  }
+  const pub = await graph(`${base}/media_publish`, { creation_id: id, access_token: cfg.igToken });
+  return pub.id;
+}
+async function publicarHistoriaInstagram(videoUrl) {
+  const base = `${cfg.igBase}/${cfg.ver}/${cfg.igUserId}`;
+  const { id } = await graph(`${base}/media`, { media_type: 'STORIES', video_url: videoUrl, access_token: cfg.igToken });
+  for (let i = 0; i < 60; i++) {
+    const r = await fetch(`${cfg.igBase}/${cfg.ver}/${id}?fields=status_code&access_token=${encodeURIComponent(cfg.igToken)}`).then((r) => r.json());
+    if (r.status_code === 'FINISHED') break;
+    if (r.status_code === 'ERROR') throw new Error('Instagram no pudo procesar la historia: ' + JSON.stringify(r));
+    await new Promise((s) => setTimeout(s, 5000));
+  }
+  return (await graph(`${base}/media_publish`, { creation_id: id, access_token: cfg.igToken })).id;
+}
+async function publicarVideoFacebook(videoUrl, mensaje) {
+  const r = await graph(`https://graph-video.facebook.com/${cfg.ver}/${cfg.fbPageId}/videos`, { file_url: videoUrl, description: mensaje, access_token: cfg.fbToken });
+  return r.id;
+}
+async function publicarFacebook(imagenUrl, mensaje) {
+  const r = await graph(`https://graph.facebook.com/${cfg.ver}/${cfg.fbPageId}/photos`, { url: imagenUrl, message: mensaje, access_token: cfg.fbToken });
+  return r.post_id || r.id;
+}
+
+async function renovarToken() {
+  if (!cfg.igToken) throw new Error('Falta IG_ACCESS_TOKEN en .env');
+  const r = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(cfg.igToken)}`).then((r) => r.json());
+  if (!r.access_token) throw new Error('No se pudo renovar el token: ' + JSON.stringify(r.error || r));
+  const f = path.join(DIR, '.env');
+  const env = fs.readFileSync(f, 'utf8').replace(/^IG_ACCESS_TOKEN=.*$/m, `IG_ACCESS_TOKEN=${r.access_token}`);
+  fs.writeFileSync(f, env, { mode: 0o600 });
+  log(`Token renovado. Vence en ${Math.round(r.expires_in / 86400)} días.`);
+}
+
+// ---------- control de duplicados ----------
+// Antes de publicar se pregunta a Instagram qué hay publicado hoy. Así, aunque el programa esté
+// instalado en varios lugares (servidor + GitHub Actions), cada contenido sale UNA sola vez.
+const fechaChile = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
+const huella = (txt = '') => txt.replace(/\s+/g, ' ').trim().slice(0, 45);
+async function publicadoHoyEnInstagram(hoy) {
+  const base = `${cfg.igBase}/${cfg.ver}/${cfg.igUserId}`;
+  const tok = encodeURIComponent(cfg.igToken);
+  const feed = await fetch(`${base}/media?fields=caption,timestamp&limit=25&access_token=${tok}`).then((r) => r.json());
+  if (feed.error) throw new Error('No pude revisar lo ya publicado en Instagram: ' + JSON.stringify(feed.error));
+  const captions = (feed.data || []).filter((m) => fechaChile(m.timestamp) === hoy).map((m) => huella(m.caption));
+  let historiaHoy = false;
+  const st = await fetch(`${base}/stories?fields=timestamp&access_token=${tok}`).then((r) => r.json()).catch(() => ({}));
+  if (st && st.data) historiaHoy = st.data.some((m) => fechaChile(m.timestamp) === hoy);
+  return { captions, historiaHoy };
+}
+
+// ---------- principal ----------
+// Fases: --generar (solo crea los archivos), --publicar (solo publica lo generado). Sin fase: hace ambas.
+async function generar(hoy, dia, outDir) {
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  try {
+    const p = await leerParte(browser);
+    log('Parte leído:', JSON.stringify(p));
+    if (!p.indice || !p.horario) throw new Error('El parte vino incompleto; no publico para no mostrar datos erróneos.');
+    const posts = [];
+    if (cfg.formato === 'imagen' || cfg.formato === 'ambos') {
+      const f = `parte-${hoy}.jpg`;
+      await renderizar(browser, htmlParte(p), path.join(outDir, f));
+      posts.push({ archivo: f, ig: textoParte(p, false), fb: textoParte(p, true) });
+    }
+    if (cfg.formato === 'reel' || cfg.formato === 'ambos') {
+      const f = `reel-${hoy}.mp4`;
+      log('Generando reel…');
+      await crearReel(browser, p, path.join(outDir, f));
+      posts.push({ archivo: f, reel: true, ig: textoParte(p, false), fb: textoParte(p, true) });
+    }
+    if (cfg.tipDays.includes(dia) && p.tips.length) {
+      const tip = p.tips[Number(hoy.slice(-2)) % p.tips.length];
+      const f = `tip-${hoy}.jpg`;
+      await renderizar(browser, htmlTip(p, tip), path.join(outDir, f));
+      posts.push({ archivo: f, ig: textoTip(tip, false), fb: textoTip(tip, true) });
+    }
+    for (const post of posts) {
+      fs.writeFileSync(path.join(outDir, post.archivo.replace(/\.(jpg|mp4)$/, '.txt')), `INSTAGRAM / TIKTOK:\n${post.ig}\n\nFACEBOOK:\n${post.fb}\n`);
+      log(`Generado ${post.archivo} en ${outDir}`);
+    }
+    fs.writeFileSync(path.join(outDir, `posts-${hoy}.json`), JSON.stringify(posts, null, 1));
+    return posts;
+  } finally {
+    await browser.close();
+  }
+}
+
+export async function publicar(hoy, outDir, posts) {
+  if (!cfg.igToken || !cfg.igUserId || !cfg.publicUrl) throw new Error('Faltan IG_ACCESS_TOKEN, IG_USER_ID o PUBLIC_URL');
+  const espera = Number(process.env.ESPERA_MAX_SEG || 0);
+  if (espera > 0) { const s = Math.floor(Math.random() * espera); log(`Espera aleatoria de ${s} s (evita choques entre instalaciones)`); await new Promise((r) => setTimeout(r, s * 1000)); }
+  for (const post of posts) {
+    const ya = await publicadoHoyEnInstagram(hoy); // se revisa justo antes de cada publicación
+    const url = `${cfg.publicUrl}/${post.archivo}`;
+    if (ya.captions.includes(huella(post.ig)) && !args.has('--forzar')) {
+      log(`Ya estaba publicado hoy en Instagram, lo salto: ${post.archivo}`);
+    } else {
+      try { log('Instagram publicado:', await (post.reel ? publicarReelInstagram(url, post.ig) : publicarInstagram(url, post.ig))); }
+      catch (e) { log('ERROR Instagram:', e.message); process.exitCode = 1; continue; }
+      if (cfg.fbToken && cfg.fbPageId) {
+        try { log('Facebook publicado:', await (post.reel ? publicarVideoFacebook(url, post.fb) : publicarFacebook(url, post.fb))); }
+        catch (e) { log('ERROR Facebook:', e.message); process.exitCode = 1; }
+      }
+    }
+    if (post.reel && cfg.historias) {
+      const ya2 = await publicadoHoyEnInstagram(hoy);
+      if (ya2.historiaHoy && !args.has('--forzar')) log('Ya hay historia de hoy, la salto.');
+      else {
+        try { log('Historia de Instagram publicada:', await publicarHistoriaInstagram(url)); }
+        catch (e) { log('ERROR historia Instagram:', e.message); }
+      }
+    }
+  }
+}
+
+async function main() {
+  if (args.has('--renovar-token')) return renovarToken();
+  const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }); // AAAA-MM-DD
+  const dia = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Santiago' })).getDay();
+  const outDir = PRUEBA ? path.join(DIR, 'salida') : cfg.publicDir;
+  fs.mkdirSync(outDir, { recursive: true });
+  const soloGenerar = PRUEBA || args.has('--generar');
+  const soloPublicar = args.has('--publicar');
+
+  let posts;
+  if (soloPublicar) {
+    const f = path.join(outDir, `posts-${hoy}.json`);
+    if (!fs.existsSync(f)) throw new Error(`No hay contenido generado para hoy (${f}). Ejecuta primero con --generar.`);
+    posts = JSON.parse(fs.readFileSync(f, 'utf8'));
+  } else {
+    posts = await generar(hoy, dia, outDir);
+  }
+  if (!soloGenerar) await publicar(hoy, outDir, posts);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main().catch((e) => { log('ERROR:', e.message); process.exit(1); });
+}
