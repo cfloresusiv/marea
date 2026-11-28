@@ -29,7 +29,8 @@ function cargarEnv() {
 }
 cargarEnv();
 const cfg = {
-  igToken: process.env.IG_ACCESS_TOKEN || '',
+  // tolera espacios, saltos de línea, comillas o el prefijo IG_ACCESS_TOKEN= al pegar el secreto
+  igToken: (process.env.IG_ACCESS_TOKEN || '').trim().replace(/^IG_ACCESS_TOKEN=/, '').replace(/^["']|["']$/g, '').replace(/\s+/g, ''),
   igUserId: process.env.IG_USER_ID || '',
   igBase: (process.env.IG_API_BASE || 'https://graph.instagram.com').replace(/\/$/, ''),
   ver: process.env.GRAPH_VERSION || 'v21.0',
