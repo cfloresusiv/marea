@@ -55,23 +55,31 @@ async function enlace(id) {
     return r.permalink || '';
   } catch { return ''; }
 }
-function guardarResultado(hoy, outDir, errorGeneral) {
+function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
   if (PRUEBA || !outDir) return;
   const ok = !errorGeneral && resultados.length > 0 && resultados.every((r) => r.estado !== 'error');
   const iconos = { publicado: '✅', 'ya estaba': '☑️', error: '❌' };
   const lineas = resultados.map((r) => `${iconos[r.estado]} ${r.tipo}: ${r.estado}${r.link ? `\n${r.link}` : ''}${r.error ? ` (${r.error.slice(0, 140)})` : ''}`);
+  // Texto para WhatsApp: siempre el parte del día (sin hashtags), listo para compartir.
+  const principal = posts.find((x) => x.reel) || posts[0];
+  const parte = principal ? principal.ig.split('\n').filter((l) => !/^#/.test(l.trim()) && !/link en la bio/i.test(l)).join('\n').trim() : '';
   const wsp = [
-    `🎣 *Marea · publicación del ${hoy}*`,
+    `🎣 *Parte de pesca de hoy · Marea*`,
     '',
-    ok ? '¡Todo publicado en redes! 🙌' : '⚠️ Hubo problemas con la publicación de hoy.',
+    parte,
     '',
+    '¿Quién va? 👇',
+    'Revisa tu playa, la marea y el color del agua en 👉 marea.usiv.cl',
+    '📲 Síguenos en IG y TikTok @mareausiv',
+  ].join('\n').replace(/\n{3,}/g, '\n\n');
+  // Estado de la publicación (para el correo, aparte del texto de WhatsApp).
+  const estado = [
+    ok ? '✅ Todo publicado en redes.' : '⚠️ Hubo problemas con la publicación de hoy.',
     ...lineas,
-    ...(errorGeneral ? [`❌ ${errorGeneral.slice(0, 200)}`] : []),
-    '',
-    '👉 Revisa tu playa en marea.usiv.cl',
-    '📲 IG y TikTok @mareausiv',
+    ...(errorGeneral ? [`❌ ${errorGeneral.slice(0, 300)}`] : []),
+    ...(principal ? [`Reel/imagen de hoy: ${cfg.publicUrl}/${principal.archivo}`] : []),
   ].join('\n');
-  const data = { fecha: hoy, ok, error: errorGeneral || null, resultados, wsp };
+  const data = { fecha: hoy, ok, error: errorGeneral || null, resultados, wsp, estado, caption: principal?.ig || '' };
   try { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, `resultado-${hoy}.json`), JSON.stringify(data, null, 1)); log(`Resultado guardado: resultado-${hoy}.json (${ok ? 'ok' : 'con errores'})`); }
   catch (e) { log('No pude guardar el resultado:', e.message); }
 }
@@ -556,9 +564,9 @@ async function main() {
     try {
       await resolverCuentaFacebook();
       await publicar(hoy, outDir, posts);
-      guardarResultado(hoy, outDir);
+      guardarResultado(hoy, outDir, null, posts);
     } catch (e) {
-      guardarResultado(hoy, outDir, e.message);
+      guardarResultado(hoy, outDir, e.message, posts);
       throw e;
     }
   }
