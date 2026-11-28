@@ -1,0 +1,7 @@
+{
+ "fecha": "2026-11-28",
+ "ok": false,
+ "error": "me/accounts?fields=id,name,instagram_business_account{id,username} → {\"message\":\"API access blocked.\",\"type\":\"OAuthException\",\"code\":200,\"error_subcode\":5258005,\"fbtrace_id\":\"A1vRjblXEaZ4rwDH5e8m5Mb\"}",
+ "resultados": [],
+ "wsp": "🎣 *Marea · publicación del 2026-11-28*\n\n⚠️ Hubo problemas con la publicación de hoy.\n\n❌ me/accounts?fields=id,name,instagram_business_account{id,username} → {\"message\":\"API access blocked.\",\"type\":\"OAuthException\",\"code\":200,\"error_subcode\":5258005,\"fbtrace_id\":\"A1vRjblXEaZ4rwDH5e8m5Mb\"}\n\n👉 Revisa tu playa en marea.usiv.cl\n📲 IG y TikTok @mareausiv"
+}
