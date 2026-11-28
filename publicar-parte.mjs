@@ -439,7 +439,9 @@ async function renovarToken() {
 // Antes de publicar se pregunta a Instagram qué hay publicado hoy. Así, aunque el programa esté
 // instalado en varios lugares (servidor + GitHub Actions), cada contenido sale UNA sola vez.
 const fechaChile = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
-const huella = (txt = '') => txt.replace(/\s+/g, ' ').trim().slice(0, 45);
+// Huella del tipo de contenido, no del dato del día: "🏖️ Parte de hoy en Playa Ritoque" (sin el índice ni las condiciones,
+// que cambian si se vuelve a leer el parte). Así un relanzamiento el mismo día no duplica el reel.
+const huella = (txt = '') => txt.replace(/\s+/g, ' ').trim().split(':')[0].replace(/[0-9]/g, '').slice(0, 45);
 async function publicadoHoyEnInstagram(hoy) {
   const base = `${cfg.igBase}/${cfg.ver}/${cfg.igUserId}`;
   const tok = encodeURIComponent(cfg.igToken);
