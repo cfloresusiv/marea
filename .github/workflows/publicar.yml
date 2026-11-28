@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
   group: parte-diario
@@ -109,3 +110,24 @@ jobs:
           git add "resultado-$HOY.json"
           git commit -m "Resultado $HOY" || echo "sin cambios"
           git push origin medios
+
+      - name: Aviso del día (issue en GitHub → te llega por correo)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          HOY=$(date +%F)
+          F="/tmp/resultado-$HOY.json"
+          [ -f "$F" ] || exit 0
+          node -e "
+            const r=require('$F');
+            const titulo='Marea · publicación del '+r.fecha+(r.ok?' ✅':' ⚠️ (publicar a mano)');
+            const cuerpo=['**Copia y pega en WhatsApp:**','','\x60\x60\x60',r.wsp||'','\x60\x60\x60','','---','',(r.estado||r.error||'').replace(/\n/g,'  \n'),
+              ...(r.ok?[]:['','**Texto del reel para publicar a mano:**','','\x60\x60\x60',r.caption||'','\x60\x60\x60'])].join('\n');
+            require('fs').writeFileSync('/tmp/aviso.md',cuerpo);require('fs').writeFileSync('/tmp/titulo.txt',titulo);"
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$(cat /tmp/titulo.txt)" --body-file /tmp/aviso.md --assignee "$GITHUB_REPOSITORY_OWNER" \
+            || gh issue create --repo "$GITHUB_REPOSITORY" --title "$(cat /tmp/titulo.txt)" --body-file /tmp/aviso.md
+          # cierra los avisos de días anteriores para mantener ordenado
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Marea · publicación del in:title" --json number,title --jq ".[] | select(.title | contains(\"$HOY\") | not) | .number"); do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" || true
+          done
