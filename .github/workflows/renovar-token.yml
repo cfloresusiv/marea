@@ -1,0 +1,50 @@
+# Marea · renovación automática del token de Meta (cada lunes).
+# Requisitos (una vez), en Settings → Secrets and variables → Actions:
+#   APP_SECRET : "Clave secreta de la aplicación" de Marea USIV (Configuración de la app → Información básica)
+#   GH_PAT     : token de GitHub (fine-grained) solo para el repo marea, con permiso "Secrets: Read and write"
+name: Renovar token Meta
+
+on:
+  schedule:
+    - cron: '15 9 * * 1'   # lunes 06:15 Chile (verano)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  renovar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      APP_SECRET: ${{ secrets.APP_SECRET }}
+      APP_ID: ${{ vars.APP_ID || '2860680451017932' }}
+      TOKEN_NUEVO_ARCHIVO: ${{ runner.temp }}/token-nuevo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Renovar token
+        run: node publicar-parte.mjs --renovar-token
+      - name: Guardar el token nuevo en el secreto IG_ACCESS_TOKEN
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          [ -n "$GH_TOKEN" ] || { echo "Falta el secreto GH_PAT"; exit 1; }
+          gh secret set IG_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" < "$TOKEN_NUEVO_ARCHIVO"
+          rm -f "$TOKEN_NUEVO_ARCHIVO"
+          echo "Secreto IG_ACCESS_TOKEN actualizado"
+      - name: Aviso si falló
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" --assignee "$GITHUB_REPOSITORY_OWNER" \
+            --title "Marea · no se pudo renovar el token de Meta ⚠️" \
+            --body "La renovación automática falló. Revisa GitHub → marea → Actions → Renovar token Meta. Si el token ya venció, genera uno nuevo en developers.facebook.com → Marea USIV → Casos de uso → API de Instagram → Generar identificador y pégalo en el secreto IG_ACCESS_TOKEN." \
+            || true
