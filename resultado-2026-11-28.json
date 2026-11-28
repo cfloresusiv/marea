@@ -1,20 +1,9 @@
 {
  "fecha": "2026-11-28",
- "ok": true,
- "error": null,
- "resultados": [
-  {
-   "tipo": "Reel",
-   "archivo": "reel-2026-11-28.mp4",
-   "estado": "ya estaba"
-  },
-  {
-   "tipo": "Historia",
-   "archivo": "reel-2026-11-28.mp4",
-   "estado": "ya estaba"
-  }
- ],
+ "ok": false,
+ "error": "El token de Facebook no ve ninguna página con Instagram vinculado. Revisa permisos (instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement) y que @mareausiv esté vinculada a la página Marea.",
+ "resultados": [],
  "wsp": "🎣 *Parte de pesca de hoy · Marea*\n\n🏖️ Parte de hoy en Playa Ritoque: 77/100 👍 (excelente). La mejor ventana es de 20:00 a 22:00, con atardecer y viento suave.\n\n¿Quién va? 👇\nRevisa tu playa, la marea y el color del agua en 👉 marea.usiv.cl\n📲 Síguenos en IG y TikTok @mareausiv",
- "estado": "✅ Todo publicado en redes.\n☑️ Reel: ya estaba\n☑️ Historia: ya estaba\nReel/imagen de hoy: https://cfloresusiv.github.io/marea/reel-2026-11-28.mp4",
+ "estado": "⚠️ Hubo problemas con la publicación de hoy.\n❌ El token de Facebook no ve ninguna página con Instagram vinculado. Revisa permisos (instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement) y que @mareausiv esté vinculada a la página Marea.\nReel/imagen de hoy: https://cfloresusiv.github.io/marea/reel-2026-11-28.mp4",
  "caption": "🏖️ Parte de hoy en Playa Ritoque: 77/100 👍 (excelente). La mejor ventana es de 20:00 a 22:00, con atardecer y viento suave.\n\n¿Quién va? 👇 Revisa tu playa en marea.usiv.cl (link en la bio)\n\n#pesca #pescachile #playaritoque #partedepesca #pescadeorilla"
 }
