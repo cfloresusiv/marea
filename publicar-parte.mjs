@@ -46,6 +46,10 @@ const cfg = {
   historias: (process.env.HISTORIAS || 'si').toLowerCase() !== 'no', // publica también el reel como historia
 };
 const log = (...a) => console.log(new Date().toISOString(), ...a);
+// Los tokens de Facebook (EAA…) solo funcionan en graph.facebook.com; los de Instagram (IG…) en graph.instagram.com.
+if (cfg.igToken.startsWith('EAA')) cfg.igBase = 'https://graph.facebook.com';
+else if (cfg.igToken.startsWith('IG')) cfg.igBase = 'https://graph.instagram.com';
+if (cfg.igToken) log(`Token: tipo ${cfg.igToken.startsWith('EAA') ? 'Facebook (EAA)' : cfg.igToken.startsWith('IG') ? 'Instagram (IG)' : 'desconocido'}, ${cfg.igToken.length} caracteres, API ${cfg.igBase}`);
 
 // ---------- 1. leer el parte desde marea.usiv.cl ----------
 async function leerParte(browser) {
