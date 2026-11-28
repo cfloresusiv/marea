@@ -506,7 +506,36 @@ async function main() {
   } else {
     posts = await generar(hoy, dia, outDir);
   }
-  if (!soloGenerar) await publicar(hoy, outDir, posts);
+  if (!soloGenerar) {
+    await resolverCuentaFacebook();
+    await publicar(hoy, outDir, posts);
+  }
+}
+
+// Con un token de Facebook (EAA…) el ID de Instagram es el de la "cuenta comercial" vinculada a la página,
+// distinto del que muestra la configuración con inicio de sesión de Instagram. Lo buscamos solos.
+async function resolverCuentaFacebook() {
+  if (!cfg.igToken.startsWith('EAA')) return;
+  const get = async (ruta) => {
+    const r = await fetch(`https://graph.facebook.com/${cfg.ver}/${ruta}${ruta.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(cfg.igToken)}`);
+    const j = await r.json().catch(() => ({}));
+    if (j.error) throw new Error(`${ruta} → ${JSON.stringify(j.error)}`);
+    return j;
+  };
+  const yo = await get('me?fields=id,name,instagram_business_account').catch(() => null);
+  if (yo?.instagram_business_account?.id) {
+    cfg.igUserId = yo.instagram_business_account.id;
+    log(`Token de página "${yo.name}" → Instagram ${cfg.igUserId}`);
+    return;
+  }
+  const perms = await get('me/permissions').then((j) => j.data.filter((x) => x.status === 'granted').map((x) => x.permission)).catch(() => []);
+  log(`Permisos del token: ${perms.join(', ') || '(ninguno visible)'}`);
+  const paginas = await get('me/accounts?fields=id,name,instagram_business_account{id,username}').then((j) => j.data || []);
+  log(`Páginas visibles: ${paginas.map((x) => `${x.name} (${x.id})${x.instagram_business_account ? ' → IG @' + x.instagram_business_account.username : ' sin Instagram vinculado'}`).join('; ') || 'ninguna'}`);
+  const pag = paginas.find((x) => x.instagram_business_account);
+  if (!pag) throw new Error('El token de Facebook no ve ninguna página con Instagram vinculado. Revisa permisos (instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement) y que @mareausiv esté vinculada a la página Marea.');
+  cfg.igUserId = pag.instagram_business_account.id;
+  log(`Usando Instagram @${pag.instagram_business_account.username} (${cfg.igUserId}) de la página ${pag.name}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
