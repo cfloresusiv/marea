@@ -65,14 +65,14 @@ jobs:
           # se guardan solo los últimos 14 días para no inflar el repo
           shopt -s nullglob
           LIMITE=$(date -d '14 days ago' +%F)
-          for f in reel-* parte-* tip-* posts-*; do
+          for f in reel-* parte-* tip-* posts-* especie-* normativa-* aviso-*; do
             d=$(echo "$f" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' || true)
             if [ -n "$d" ] && [[ "$d" < "$LIMITE" ]]; then git rm -q "$f"; fi
           done
           cp /tmp/medios-hoy/* .
           touch .nojekyll
           git add -u
-          for f in .nojekyll reel-* parte-* tip-* posts-* *.txt; do git add "$f"; done
+          for f in .nojekyll reel-* parte-* tip-* posts-* especie-* normativa-* aviso-* *.txt; do git add "$f"; done
           git commit -m "Medios $HOY" || echo "sin cambios"
           git push origin medios
           git switch -f "$ORIG"

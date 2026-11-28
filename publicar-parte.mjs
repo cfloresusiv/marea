@@ -12,6 +12,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import * as esp from './especies.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const args = new Set(process.argv.slice(2));
@@ -39,6 +40,8 @@ const cfg = {
   mareaUrl: process.env.MAREA_URL || 'https://marea.usiv.cl/#hoy',
   tipDays: (process.env.TIP_DAYS || '2,4,6').split(',').map(Number),
   formato: (process.env.FORMATO || 'reel').toLowerCase(), // reel | imagen | ambos
+  especieDays: (process.env.ESPECIE_DIAS || '1').split(',').map(Number),     // ficha "Especie de la semana" (lunes)
+  normativaDays: (process.env.NORMATIVA_DIAS || '3').split(',').map(Number), // "Pesca responsable" (miércoles)
   historias: (process.env.HISTORIAS || 'si').toLowerCase() !== 'no', // publica también el reel como historia
 };
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -156,8 +159,8 @@ export function htmlTip(p, tip) {
   <div class="foot"><span>Consejo de pescador local</span><span>marea.usiv.cl</span></div>`);
 }
 
-async function renderizar(browser, html, archivo) {
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1080 }, deviceScaleFactor: 1 });
+async function renderizar(browser, html, archivo, alto = 1080) {
+  const page = await browser.newPage({ viewport: { width: 1080, height: alto }, deviceScaleFactor: 1 });
   await page.setContent(html, { waitUntil: 'load' });
   await page.waitForTimeout(300);
   await page.screenshot({ path: archivo, type: 'jpeg', quality: 92 });
@@ -403,6 +406,9 @@ async function generar(hoy, dia, outDir) {
       await renderizar(browser, htmlTip(p, tip), path.join(outDir, f));
       posts.push({ archivo: f, ig: textoTip(tip, false), fb: textoTip(tip, true) });
     }
+    try { posts.push(...await contenidoEspecies(browser, hoy, dia, outDir)); }
+    catch (e) { log('AVISO: no pude generar contenido de especies (el parte sí sale):', e.message); }
+
     for (const post of posts) {
       fs.writeFileSync(path.join(outDir, post.archivo.replace(/\.(jpg|mp4)$/, '.txt')), `INSTAGRAM / TIKTOK:\n${post.ig}\n\nFACEBOOK:\n${post.fb}\n`);
       log(`Generado ${post.archivo} en ${outDir}`);
@@ -412,6 +418,42 @@ async function generar(hoy, dia, outDir) {
   } finally {
     await browser.close();
   }
+}
+
+// Especie de la semana, pesca responsable y avisos de apertura de temporada (datos reales de marea.usiv.cl)
+async function contenidoEspecies(browser, hoy, dia, outDir) {
+  const out = [];
+  const lista = await esp.leerEspecies(browser, cfg.mareaUrl);
+  log('Especies:', lista.map((e) => `${e.nombre}${e.estado ? ' (' + e.estado + ')' : ''}`).join(', '));
+  // 1) avisos: especies en veda cuya temporada abre mañana u hoy
+  for (const e of lista.filter((x) => /veda/i.test(x.estado))) {
+    const f = await esp.leerFicha(browser, cfg.mareaUrl, e.nombre);
+    const a = esp.avisoTemporada(f, hoy);
+    if (a) {
+      const arch = `aviso-${f.nombre.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}-${hoy}.jpg`;
+      await renderizar(browser, esp.htmlAviso(a, f, PEZ), path.join(outDir, arch), 1350);
+      out.push({ archivo: arch, ig: esp.textoAviso(a, f, false), fb: esp.textoAviso(a, f, true) });
+    }
+  }
+  // 2) especie de la semana (rota entre las que están en temporada)
+  const enTemp = lista.filter((x) => /temporada/i.test(x.estado));
+  const semana = Math.floor((Date.parse(hoy) - Date.parse('2026-01-05')) / (7 * 864e5));
+  const elegida = enTemp.length ? enTemp[((semana % enTemp.length) + enTemp.length) % enTemp.length] : null;
+  if (elegida && (cfg.especieDays.includes(dia) || cfg.normativaDays.includes(dia))) {
+    const f = await esp.leerFicha(browser, cfg.mareaUrl, elegida.nombre);
+    const base = f.nombre.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '');
+    if (cfg.especieDays.includes(dia)) {
+      const arch = `especie-${base}-${hoy}.jpg`;
+      await renderizar(browser, esp.htmlFicha(f, elegida, PEZ), path.join(outDir, arch), 1350);
+      out.push({ archivo: arch, ig: esp.textoFicha(f, false), fb: esp.textoFicha(f, true) });
+    }
+    if (cfg.normativaDays.includes(dia) && f.normativa.length) {
+      const arch = `normativa-${base}-${hoy}.jpg`;
+      await renderizar(browser, esp.htmlNormativa(f, PEZ), path.join(outDir, arch), 1350);
+      out.push({ archivo: arch, ig: esp.textoNormativa(f, false), fb: esp.textoNormativa(f, true) });
+    }
+  }
+  return out;
 }
 
 export async function publicar(hoy, outDir, posts) {

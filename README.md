@@ -13,6 +13,21 @@ Cada mañana este script:
 
 Si el parte viene incompleto, **no publica**. Así nunca se muestra un dato inventado.
 
+## Calendario automático de contenido
+
+Todo sale de datos reales de marea.usiv.cl: parte del día, fichas de especies y normativa oficial que muestra la app.
+
+| Día | Contenido |
+|---|---|
+| Todos los días, 07:40 | 🎬 **Reel + Historia** con el parte de pesca del día |
+| Lunes | 🐟 **Especie de la semana**: ficha con descripción, consejo de pescador local, condiciones ideales y dónde pescarla. Rota entre las especies en temporada |
+| Martes, jueves y sábado | 💡 **Tip de pescador** del día: espuma, color del agua, señuelos |
+| Miércoles | ⚖️ **Pesca responsable**: talla mínima y límites de captura de la especie de la semana, con su fuente oficial |
+| Automático | ⏰ **Aviso de temporada**: el día antes y el día en que termina una veda, por ejemplo "Mañana parte la temporada de Corvina" |
+
+Se configura en `.env` o en las variables del repositorio: `TIP_DAYS`, `ESPECIE_DIAS`, `NORMATIVA_DIAS` (0 = domingo … 6 = sábado).
+Si falla la lectura de especies, el parte del día igual se publica.
+
 ## Dos instalaciones sin duplicados
 
 Puedes tenerlo instalado en **GitHub Actions y en tu servidor a la vez** (o en dos servidores). Antes de cada publicación, el programa **revisa en Instagram** lo publicado hoy:
