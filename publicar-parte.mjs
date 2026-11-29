@@ -310,16 +310,18 @@ function olaPath() {
   return d;
 }
 
-export async function crearReel(browser, p, archivo) {
+export async function crearReel(browser, p, archivo, segundos = REEL_SEG) {
   const { execFileSync } = await import('node:child_process');
   const tmp = fs.mkdtempSync(path.join(DIR, '.frames-'));
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
   try {
     await page.setContent(htmlReel(p), { waitUntil: 'load' });
     await page.waitForTimeout(300);
-    const total = REEL_SEG * REEL_FPS;
+    // La animación está diseñada para REEL_SEG; si la narración dura más, se estira entera.
+    const total = Math.round(segundos * REEL_FPS);
+    const escala = REEL_SEG / segundos;
     for (let i = 0; i < total; i++) {
-      await page.evaluate((t) => window.render(t), i / REEL_FPS);
+      await page.evaluate((t) => window.render(t), (i / REEL_FPS) * escala);
       await page.screenshot({ path: path.join(tmp, `f${String(i).padStart(4, '0')}.jpg`), type: 'jpeg', quality: 88 });
     }
     // H.264 + pista de audio silenciosa (Instagram/TikTok aceptan mejor videos con audio)
@@ -475,8 +477,10 @@ async function generar(hoy, dia, outDir) {
     if (cfg.formato === 'reel' || cfg.formato === 'ambos') {
       const f = `reel-${hoy}.mp4`;
       log('Generando reel…');
-      await crearReel(browser, p, path.join(outDir, f));
-      const tema = await audio.ponerAudio(path.join(outDir, f), audio.guionParte(p), hoy, log).catch((e) => { log('AVISO: reel sin audio:', e.message); return null; });
+      const guion = audio.guionParte(p);
+      const voz = await audio.prepararVoz(guion, log).catch(() => null);
+      await crearReel(browser, p, path.join(outDir, f), Math.max(REEL_SEG, voz?.duracion ?? 0));
+      const tema = await audio.ponerAudio(path.join(outDir, f), guion, hoy, log, voz).catch((e) => { log('AVISO: reel sin audio:', e.message); return null; });
       posts.push({ archivo: f, reel: true, ig: audio.conCredito(textoParte(p, false), tema), fb: audio.conCredito(textoParte(p, true), tema) });
     }
     if (cfg.tipDays.includes(dia) && !p.tips.length) {
@@ -520,9 +524,10 @@ async function comoReel(post, outDir, hoy, guion) {
   if ((process.env.FORMATO_POSTS || 'reel') !== 'reel') return post;
   try {
     const mp4 = post.archivo.replace(/\.jpg$/, '.mp4');
-    const segundos = Math.max(12, Math.min(30, (guion.at(-1)?.t ?? 10) + 4));
+    const voz = await audio.prepararVoz(guion, log).catch(() => null);
+    const segundos = Math.max(10, Math.min(60, voz?.duracion ?? (guion.at(-1)?.t ?? 10) + 4));
     audio.imagenAReel(path.join(outDir, post.archivo), path.join(outDir, mp4), segundos);
-    const tema = await audio.ponerAudio(path.join(outDir, mp4), guion, hoy, log);
+    const tema = await audio.ponerAudio(path.join(outDir, mp4), guion, hoy, log, voz);
     return { archivo: mp4, reel: true, ig: audio.conCredito(post.ig, tema), fb: audio.conCredito(post.fb, tema) };
   } catch (e) {
     log('AVISO: no pude convertir a reel, queda la imagen:', e.message);

@@ -35,10 +35,12 @@ export function guionParte(p) {
   const lugar = p.playa.split('·')[0].trim();
   const n = Number(p.indice);
   const gancho = n >= 70 ? '¿Sale pesca hoy? ¡Sí, y buena!' : n >= 45 ? '¿Sale pesca hoy? Te cuento.' : '¿Sale pesca hoy? Ojo con esto.';
+  const chips = (p.chips || []).slice(0, 2).map((c) => c.toLowerCase());
+  const con = chips.length ? `, con ${chips.join(' y ')}` : '';
   return [
     { t: 0.2, texto: gancho },
-    { t: 2.7, texto: `${lugar}: ${p.indice} de cien, ${String(p.etiqueta).toLowerCase()}.` },
-    { t: 6.1, texto: `Mejor hora: ${horaHablada(p.horario)}.` },
+    { t: 2.7, texto: `En ${lugar}, el índice está en ${p.indice} de cien: ${String(p.etiqueta).toLowerCase()}.` },
+    { t: 6.1, texto: `La mejor hora es ${horaHablada(p.horario)}${con}.` },
     { t: 9.2, texto: `Revisa tu playa en ${MAREA}.` },
   ];
 }
@@ -75,6 +77,53 @@ export function hablar(t) {
 const dur = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim());
 
 /** Voz con Piper. Devuelve los segmentos con su archivo y duración, o null si Piper no está. */
+/**
+ * Narración continua y natural (una sola toma, no frases sueltas) con voces neuronales de Microsoft
+ * con acento chileno: es-CL-CatalinaNeural (mujer) o es-CL-LorenzoNeural (hombre).
+ *  1) Azure Speech oficial si existen AZURE_SPEECH_KEY y AZURE_SPEECH_REGION (nivel gratis: 500 mil caracteres/mes).
+ *  2) Si no, edge-tts (mismo motor, servicio de lectura de Edge).
+ *  3) Si ambos fallan, Piper (local) frase a frase.
+ */
+export const VOZ_NEURAL = () => process.env.VOZ_NEURAL || 'es-CL-CatalinaNeural';
+const escapeXml = (t) => t.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+
+async function azure(texto, archivo) {
+  const key = process.env.AZURE_SPEECH_KEY, region = process.env.AZURE_SPEECH_REGION;
+  if (!key || !region) return false;
+  const rate = process.env.VOZ_RITMO || '+6%';
+  const ssml = `<speak version="1.0" xml:lang="es-CL"><voice name="${VOZ_NEURAL()}"><prosody rate="${rate}">${escapeXml(texto)}</prosody></voice></speak>`;
+  const r = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    method: 'POST',
+    headers: { 'Ocp-Apim-Subscription-Key': key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'audio-24khz-96kbitrate-mono-mp3', 'User-Agent': 'marea-publicador' },
+    body: ssml,
+  });
+  if (!r.ok) throw new Error(`Azure Speech HTTP ${r.status}: ${(await r.text()).slice(0, 160)}`);
+  fs.writeFileSync(archivo, Buffer.from(await r.arrayBuffer()));
+  return true;
+}
+
+function edge(texto, archivo) {
+  const bin = process.env.EDGE_TTS_BIN || 'edge-tts';
+  const args = ['--voice', VOZ_NEURAL(), `--rate=${process.env.VOZ_RITMO || '+6%'}`, '--text', texto, '--write-media', archivo];
+  if (process.env.EDGE_TTS_PROXY) args.push('--proxy', process.env.EDGE_TTS_PROXY);
+  execFileSync(bin, args, { stdio: ['ignore', 'ignore', 'pipe'], timeout: 90_000 });
+  if (!fs.existsSync(archivo) || fs.statSync(archivo).size < 1000) throw new Error('edge-tts no generó audio');
+  return true;
+}
+
+/** Une el guion en una narración. Devuelve [{ t, texto, archivo, dur }] (un solo segmento) o null. */
+export async function narrar(guion, dir, log = console.log) {
+  if ((process.env.VOZ_MOTOR || 'neural') !== 'neural') return null;
+  const texto = guion.map((g) => hablar(g.texto)).join(' ');
+  const archivo = path.join(dir, 'narracion.mp3');
+  for (const [nombre, fn] of [['Azure', azure], ['edge-tts', edge]]) {
+    try {
+      if (await fn(texto, archivo)) { log(`Voz ${VOZ_NEURAL()} (${nombre})`); return [{ t: guion[0]?.t ?? 0.2, texto, archivo, dur: dur(archivo) }]; }
+    } catch (e) { log(`Voz ${nombre} no disponible:`, e.message.slice(0, 160)); }
+  }
+  return null;
+}
+
 export function sintetizar(guion, dir, log = console.log) {
   const bin = process.env.PIPER_BIN || 'piper';
   const modelo = process.env.PIPER_VOZ;
@@ -125,7 +174,7 @@ export function mezclar(videoIn, videoOut, voces, musica, log = console.log) {
   const f = [];
   const extra = total - vDur;
   f.push(extra > 0.05 ? `[0:v]tpad=stop_mode=clone:stop_duration=${extra.toFixed(2)}[v]` : '[0:v]null[v]');
-  pistas.forEach((p, i) => f.push(`[${i + 1}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${Math.round(p.ini * 1000)}|${Math.round(p.ini * 1000)},volume=1.6[a${i}]`));
+  pistas.forEach((p, i) => f.push(`[${i + 1}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${Math.round(p.ini * 1000)}|${Math.round(p.ini * 1000)},volume=1.35[a${i}]`));
   if (pistas.length) f.push(`${pistas.map((_, i) => `[a${i}]`).join('')}amix=inputs=${pistas.length}:normalize=0:duration=longest,apad=whole_dur=${total.toFixed(2)}[voz]`);
   if (musica) {
     const m = pistas.length + 1;
@@ -145,19 +194,29 @@ export function mezclar(videoIn, videoOut, voces, musica, log = console.log) {
 }
 
 /** Atajo: voz + música sobre un reel ya generado (lo reemplaza). Devuelve el tema usado o null. */
-export async function ponerAudio(video, guion, hoy, log = console.log) {
+/** Prepara la voz antes de renderizar (para que el video dure lo mismo que la narración). */
+export async function prepararVoz(guion, log = console.log) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'marea-voz-'));
+  let voces = await narrar(guion, dir, log);
+  if (!voces) { try { voces = sintetizar(guion, dir, log); } catch (e) { log('Sin voz (Piper falló):', e.message); } }
+  if (!voces) { fs.rmSync(dir, { recursive: true, force: true }); return null; }
+  const fin = voces.reduce((m, v) => Math.max(m, v.t + v.dur), 0);
+  return { voces, dir, duracion: fin + 0.9 };
+}
+
+export async function ponerAudio(video, guion, hoy, log = console.log, voz = undefined) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'marea-audio-'));
   try {
-    let voces = null;
-    try { voces = sintetizar(guion, tmp, log); } catch (e) { log('Sin voz (Piper falló):', e.message); }
+    const v = voz === undefined ? await prepararVoz(guion, log) : voz;
     const musica = await musicaDelDia(hoy, log);
-    if (!voces && !musica) return null;
+    if (!v && !musica) return null;
     const out = path.join(tmp, 'out.mp4');
-    mezclar(video, out, voces, musica, log);
+    mezclar(video, out, v?.voces ?? null, musica, log);
     fs.copyFileSync(out, video);
     return musica?.tema ?? null;
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
+    if (voz?.dir) fs.rmSync(voz.dir, { recursive: true, force: true });
   }
 }
 

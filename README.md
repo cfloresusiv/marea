@@ -171,7 +171,9 @@ En `.env`, `TIP_DAYS` define qué días sale el tip (0 = domingo … 6 = sábado
 
 Cada reel sale con **voz en off** y **música de fondo**, y la música baja sola cuando habla la voz.
 
-- **Voz:** [Piper](https://github.com/rhasspy/piper), una voz neuronal libre que corre dentro del mismo robot. Es gratis, sin cuentas ni límites. Por defecto usa `es_MX-claude-high`. Para cambiarla, crea la variable `VOZ` en **Settings → Secrets and variables → Actions → Variables**, por ejemplo `es_AR-daniela-high` o `es_MX-ald-medium`. `VOZ_VELOCIDAD` ajusta el ritmo; menos de 1 es más rápido, y el valor por defecto es `0.9`.
+- **Voz:** narración **continua y natural** con voces neuronales de Microsoft con **acento chileno**. Por defecto es `es-CL-CatalinaNeural` (mujer); para usar a Lorenzo (hombre), crea la variable `VOZ_NEURAL=es-CL-LorenzoNeural`. `VOZ_RITMO` ajusta la velocidad; por defecto es `+6%`.
+  - **Recomendado:** la vía oficial de Microsoft, con **Azure Speech**, que es gratis hasta 500 mil caracteres al mes, mucho más de lo que usa Marea. En portal.azure.com, crea un recurso *Speech* con el plan *Free F0*, idealmente en la región *Brazil South*. Copia la *Key 1* al secreto `AZURE_SPEECH_KEY`. Si usaste otra región, créala como variable `AZURE_SPEECH_REGION`.
+  - Sin Azure, el robot usa el servicio de lectura en voz alta de Edge, que tiene las mismas voces pero no es una API oficial. Si un día falla, usa Piper, una voz local más robótica, como respaldo.
 - **Guion:** sale de los datos reales del día, por ejemplo *"¿Sale pesca hoy? ¡Sí, y buena! Playa Ritoque: 76 de cien, excelente. Mejor hora: de las ocho a las diez de la noche."* Las horas se leen en palabras.
 - **Música:** temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licencia CC BY 4.0. Cambia de tema cada día y el crédito se agrega solo al texto del post. Con `MUSICA=no` se desactiva.
 - **Tips y tutoriales:** salen como **reel**, con la imagen sobre un fondo desenfocado, un zoom lento, voz y música. Con `FORMATO_POSTS=imagen` vuelven a ser fotos.

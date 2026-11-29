@@ -38,6 +38,13 @@ jobs:
       PIPER_VOZ: /home/runner/voces/${{ vars.VOZ || 'es_MX-claude-high' }}.onnx
       PIPER_VELOCIDAD: ${{ vars.VOZ_VELOCIDAD || '0.9' }}
       MUSICA: ${{ vars.MUSICA || 'si' }}
+      # Voz humana continua: voces neuronales chilenas (Catalina / Lorenzo). Piper queda de respaldo.
+      VOZ_MOTOR: ${{ vars.VOZ_MOTOR || 'neural' }}
+      VOZ_NEURAL: ${{ vars.VOZ_NEURAL || 'es-CL-CatalinaNeural' }}
+      VOZ_RITMO: ${{ vars.VOZ_RITMO || '+6%' }}
+      EDGE_TTS_BIN: /home/runner/piper/bin/edge-tts
+      AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+      AZURE_SPEECH_REGION: ${{ vars.AZURE_SPEECH_REGION || 'brazilsouth' }}
       FORMATO_POSTS: ${{ vars.FORMATO_POSTS || 'reel' }}
       # TikTok (opcional: se activa cuando existen los 3 secretos)
       TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
@@ -59,10 +66,10 @@ jobs:
           npx playwright install --with-deps chromium
           sudo apt-get install -y ffmpeg
 
-      - name: Voz (Piper) en español
+      - name: Voz (neural chilena + Piper de respaldo)
         run: |
           python3 -m venv /home/runner/piper
-          /home/runner/piper/bin/pip install -q piper-tts
+          /home/runner/piper/bin/pip install -q piper-tts edge-tts
           V="${{ vars.VOZ || 'es_MX-claude-high' }}"
           L=$(echo "$V" | cut -d- -f1); N=$(echo "$V" | cut -d- -f2); Q=$(echo "$V" | cut -d- -f3)
           mkdir -p /home/runner/voces
