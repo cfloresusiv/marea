@@ -51,6 +51,12 @@ const cfg = {
 };
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
+// Publicación extra (botón "Run workflow" → extra): sale SOLO ese contenido, sin repetir el parte del día.
+//   tip | especie | normativa | tutorial   (vacío o "no" = publicación normal)
+const EXTRA = (process.env.EXTRA || '').trim().toLowerCase().replace(/^no$/, '');
+if (EXTRA && !['tip', 'especie', 'normativa', 'tutorial'].includes(EXTRA)) throw new Error(`EXTRA desconocido: ${EXTRA} (usa tip, especie, normativa o tutorial)`);
+if (EXTRA) cfg.historias = false; // la historia del día ya salió con el parte
+
 // ---------- resultado del día (para el aviso por correo / WhatsApp) ----------
 const resultados = []; // { tipo, archivo, estado: 'publicado'|'ya estaba'|'error', id?, link?, error? }
 async function enlace(id) {
@@ -68,7 +74,7 @@ function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
   const principal = posts.find((x) => x.reel) || posts[0];
   const parte = principal ? principal.ig.split('\n').filter((l) => !/^#/.test(l.trim()) && !/link en la bio/i.test(l)).join('\n').trim() : '';
   const wsp = [
-    `🎣 *Parte de pesca de hoy · Marea*`,
+    EXTRA ? `🎣 *Marea · publicación extra (${EXTRA})*` : `🎣 *Parte de pesca de hoy · Marea*`,
     '',
     parte,
     '',
@@ -450,7 +456,12 @@ async function renovarToken() {
 const fechaChile = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
 // Huella del tipo de contenido, no del dato del día: "🏖️ Parte de hoy en Playa Ritoque" (sin el índice ni las condiciones,
 // que cambian si se vuelve a leer el parte). Así un relanzamiento el mismo día no duplica el reel.
-const huella = (txt = '') => txt.replace(/\s+/g, ' ').trim().split(':')[0].replace(/[0-9]/g, '').slice(0, 45);
+// Los tutoriales comparten el inicio "📲 Cómo usar Marea:", así que en ellos la huella incluye el título.
+const huella = (txt = '') => {
+  const t = txt.replace(/\s+/g, ' ').trim();
+  const base = /^📲 Cómo usar Marea:/.test(t) ? txt.split('\n')[0].trim() : t.split(':')[0];
+  return base.replace(/[0-9]/g, '').slice(0, 45);
+};
 async function publicadoHoyEnInstagram(hoy) {
   const base = `${cfg.igBase}/${cfg.ver}/${cfg.igUserId}`;
   const tok = encodeURIComponent(cfg.igToken);
@@ -472,12 +483,19 @@ async function generar(hoy, dia, outDir) {
     log('Parte leído:', JSON.stringify(p));
     if (!p.indice || !p.horario) throw new Error('El parte vino incompleto; no publico para no mostrar datos erróneos.');
     const posts = [];
-    if (cfg.formato === 'imagen' || cfg.formato === 'ambos') {
+    if (EXTRA) {
+      log(`Publicación extra: ${EXTRA} (no repite el parte del día)`);
+      cfg.tipDays = EXTRA === 'tip' ? [dia] : [];
+      cfg.especieDays = EXTRA === 'especie' ? [dia] : [];
+      cfg.normativaDays = EXTRA === 'normativa' ? [dia] : [];
+      cfg.tutorialDays = EXTRA === 'tutorial' ? [dia] : [];
+    }
+    if (!EXTRA && (cfg.formato === 'imagen' || cfg.formato === 'ambos')) {
       const f = `parte-${hoy}.jpg`;
       await renderizar(browser, htmlParte(p), path.join(outDir, f));
       posts.push({ archivo: f, ig: textoParte(p, false), fb: textoParte(p, true) });
     }
-    if (cfg.formato === 'reel' || cfg.formato === 'ambos') {
+    if (!EXTRA && (cfg.formato === 'reel' || cfg.formato === 'ambos')) {
       const f = `reel-${hoy}.mp4`;
       log('Generando reel…');
       const guion = audio.guionParte(p);
@@ -509,6 +527,7 @@ async function generar(hoy, dia, outDir) {
       catch (e) { log('AVISO: no pude generar el tutorial (el parte sí sale):', e.message); }
     }
 
+    if (EXTRA && !posts.length) throw new Error(`No hubo contenido "${EXTRA}" para hoy (por ejemplo, ninguna especie en temporada o sin normativa). Prueba con otro.`);
     for (const post of posts) {
       fs.writeFileSync(path.join(outDir, post.archivo.replace(/\.(jpg|mp4)$/, '.txt')), `INSTAGRAM / TIKTOK:\n${post.ig}\n\nFACEBOOK:\n${post.fb}\n`);
       log(`Generado ${post.archivo} en ${outDir}`);
@@ -539,7 +558,11 @@ async function comoReel(post, outDir, hoy, guion) {
 }
 
 async function contenidoTutorial(browser, hoy, dia, outDir) {
-  const t = process.env.TUTORIAL ? tut.TUTORIALES.find((x) => x.id === process.env.TUTORIAL) : tut.elegirTutorial(hoy, dia);
+  let t = process.env.TUTORIAL ? tut.TUTORIALES.find((x) => x.id === process.env.TUTORIAL) : tut.elegirTutorial(hoy, dia);
+  if (EXTRA === 'tutorial' && !process.env.TUTORIAL) {
+    // el siguiente al que tocaba hoy, para no repetir el que ya salió
+    t = tut.TUTORIALES[(tut.TUTORIALES.indexOf(t) + 1) % tut.TUTORIALES.length];
+  }
   log('Tutorial de hoy:', t.id);
   if (t.mapa) {
     const arch = `tutorial-${t.id}-${hoy}.mp4`;

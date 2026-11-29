@@ -8,7 +8,13 @@ on:
     # GitHub usa hora UTC: 10:40 UTC = 07:40 en Chile con horario de verano (oct–abr).
     # En invierno (abr–sep) sale a las 06:40. GitHub a veces atrasa los cron unos minutos.
     - cron: '40 10 * * *'
-  workflow_dispatch: {}   # botón "Run workflow" para publicar a mano
+  workflow_dispatch:      # botón "Run workflow" para publicar a mano
+    inputs:
+      extra:
+        description: 'Publicación extra (no repite el parte del día). "no" = publicación normal'
+        type: choice
+        default: 'no'
+        options: ['no', 'tip', 'especie', 'normativa', 'tutorial']
 
 permissions:
   contents: write
@@ -24,6 +30,7 @@ jobs:
     timeout-minutes: 50
     env:
       TZ: America/Santiago
+      EXTRA: ${{ github.event.inputs.extra || 'no' }}
       IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
       IG_USER_ID: ${{ vars.IG_USER_ID || '17841475167456968' }}
       IG_API_BASE: ${{ vars.IG_API_BASE || 'https://graph.instagram.com' }}

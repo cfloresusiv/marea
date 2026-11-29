@@ -25,6 +25,8 @@ Todo sale de datos reales de marea.usiv.cl: parte del día, fichas de especies y
 | Miércoles | ⚖️ **Pesca responsable**: talla mínima y límites de captura de la especie de la semana, con su fuente oficial |
 | Automático | ⏰ **Aviso de temporada**: el día antes y el día en que termina una veda, por ejemplo "Mañana parte la temporada de Corvina" |
 
+**Publicación extra a mano:** en GitHub → marea → Actions → *Parte diario Marea* → **Run workflow**, elige en *extra* `tip`, `especie`, `normativa` o `tutorial`. Sale solo ese contenido como reel con voz (sin repetir el parte ni la historia del día). El tutorial extra es el siguiente al que tocaba hoy.
+
 Se configura en `.env` o en las variables del repositorio: `TIP_DAYS`, `ESPECIE_DIAS`, `NORMATIVA_DIAS` (0 = domingo … 6 = sábado).
 Si falla la lectura de especies, el parte del día igual se publica.
 
