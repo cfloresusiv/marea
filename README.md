@@ -216,3 +216,9 @@ El robot sube cada reel a TikTok con la API oficial (*Content Posting API*).
 ## Facebook
 
 Instagram comparte cada post en la página **Marea**, porque está activado "Compartir automáticamente" en el Centro de cuentas. Para publicar en Facebook directo por API, completa `FB_PAGE_TOKEN`.
+
+## Interacciones de Instagram en el admin
+
+El flujo **Interacciones de Instagram** (cada 6 horas, o a mano con *Run workflow*) lee seguidores, likes y comentarios de las últimas 30 publicaciones y los envía al admin privado de la app: **https://marea.usiv.cl/admin**.
+
+Necesita el secreto `ADMIN_KEY` en este repo (Settings → Secrets and variables → Actions), con la **misma clave** que el secreto `ADMIN_KEY` del proyecto en Cloudflare Pages. Mientras no exista, el flujo no envía nada. Alcance y vistas aparecen solo si el token tiene permiso de estadísticas (insights).

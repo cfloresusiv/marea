@@ -1,0 +1,28 @@
+# Marea · envía las interacciones de Instagram (seguidores, likes, comentarios) al admin de la app.
+# Requisitos: secretos IG_ACCESS_TOKEN (ya existe) y ADMIN_KEY (la misma clave del admin en Cloudflare).
+name: Interacciones de Instagram
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'   # cada 6 horas
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Leer Instagram y enviar al admin
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ vars.IG_USER_ID || '17841475167456968' }}
+          ADMIN_KEY: ${{ secrets.ADMIN_KEY }}
+          ADMIN_URL: ${{ vars.ADMIN_URL || 'https://marea.usiv.cl' }}
+        run: node interacciones.mjs
