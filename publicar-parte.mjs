@@ -14,6 +14,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esp from './especies.mjs';
 import * as tut from './tutoriales.mjs';
+import * as audio from './audio.mjs';
+import * as tiktok from './tiktok.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const args = new Set(process.argv.slice(2));
@@ -474,13 +476,16 @@ async function generar(hoy, dia, outDir) {
       const f = `reel-${hoy}.mp4`;
       log('Generando reel…');
       await crearReel(browser, p, path.join(outDir, f));
-      posts.push({ archivo: f, reel: true, ig: textoParte(p, false), fb: textoParte(p, true) });
+      const tema = await audio.ponerAudio(path.join(outDir, f), audio.guionParte(p), hoy, log).catch((e) => { log('AVISO: reel sin audio:', e.message); return null; });
+      posts.push({ archivo: f, reel: true, ig: audio.conCredito(textoParte(p, false), tema), fb: audio.conCredito(textoParte(p, true), tema) });
     }
     if (cfg.tipDays.includes(dia) && p.tips.length) {
       const tip = p.tips[Number(hoy.slice(-2)) % p.tips.length];
       const f = `tip-${hoy}.jpg`;
       await renderizar(browser, htmlTip(p, tip), path.join(outDir, f));
-      posts.push({ archivo: f, ig: textoTip(tip, false), fb: textoTip(tip, true) });
+      const post = await comoReel({ archivo: f, ig: textoTip(tip, false), fb: textoTip(tip, true) }, outDir, hoy,
+        [{ t: 0.3, texto: `Tip de pescador: ${tip.titulo}.` }, { t: 3.2, texto: tip.texto }, { t: 11, texto: 'Más tips en marea punto usiv punto ce ele.' }]);
+      posts.push(post);
     }
     try { posts.push(...await contenidoEspecies(browser, hoy, dia, outDir)); }
     catch (e) { log('AVISO: no pude generar contenido de especies (el parte sí sale):', e.message); }
@@ -502,14 +507,30 @@ async function generar(hoy, dia, outDir) {
 
 // Especie de la semana, pesca responsable y avisos de apertura de temporada (datos reales de marea.usiv.cl)
 // "Cómo usar Marea": captura real de la app en un celular; el del mapa sale como reel grabado.
+// Imagen → reel con voz y música (FORMATO_POSTS=imagen para volver a fotos). Si algo falla, queda la imagen.
+async function comoReel(post, outDir, hoy, guion) {
+  if ((process.env.FORMATO_POSTS || 'reel') !== 'reel') return post;
+  try {
+    const mp4 = post.archivo.replace(/\.jpg$/, '.mp4');
+    const segundos = Math.max(12, Math.min(30, (guion.at(-1)?.t ?? 10) + 4));
+    audio.imagenAReel(path.join(outDir, post.archivo), path.join(outDir, mp4), segundos);
+    const tema = await audio.ponerAudio(path.join(outDir, mp4), guion, hoy, log);
+    return { archivo: mp4, reel: true, ig: audio.conCredito(post.ig, tema), fb: audio.conCredito(post.fb, tema) };
+  } catch (e) {
+    log('AVISO: no pude convertir a reel, queda la imagen:', e.message);
+    return post;
+  }
+}
+
 async function contenidoTutorial(browser, hoy, dia, outDir) {
   const t = process.env.TUTORIAL ? tut.TUTORIALES.find((x) => x.id === process.env.TUTORIAL) : tut.elegirTutorial(hoy, dia);
   log('Tutorial de hoy:', t.id);
   if (t.mapa) {
     const arch = `tutorial-${t.id}-${hoy}.mp4`;
     try {
-      await tut.reelMapa(chromium, cfg.mareaUrl, t, path.join(outDir, arch), PEZ, log);
-      return [{ archivo: arch, reel: true, ig: tut.textoTutorial(t, false), fb: tut.textoTutorial(t, true) }];
+      const top = await tut.reelMapa(chromium, cfg.mareaUrl, t, path.join(outDir, arch), PEZ, log);
+      const tema = await audio.ponerAudio(path.join(outDir, arch), audio.guionMapa(top), hoy, log).catch((e) => { log('AVISO: reel del mapa sin audio:', e.message); return null; });
+      return [{ archivo: arch, reel: true, ig: audio.conCredito(tut.textoTutorial(t, false), tema), fb: audio.conCredito(tut.textoTutorial(t, true), tema) }];
     } catch (e) { log('AVISO: no pude grabar el reel del mapa, hago la imagen:', e.message); }
   }
   const png = path.join(outDir, `.captura-${t.id}.png`);
@@ -518,7 +539,7 @@ async function contenidoTutorial(browser, hoy, dia, outDir) {
   fs.rmSync(png, { force: true });
   const arch = `tutorial-${t.id}-${hoy}.jpg`;
   await renderizar(browser, tut.htmlTutorial(t, dataUrl, PEZ), path.join(outDir, arch), 1350);
-  return [{ archivo: arch, ig: tut.textoTutorial(t, false), fb: tut.textoTutorial(t, true) }];
+  return [await comoReel({ archivo: arch, ig: tut.textoTutorial(t, false), fb: tut.textoTutorial(t, true) }, outDir, hoy, audio.guionTexto(t.titulo, t.pasos))];
 }
 
 async function contenidoEspecies(browser, hoy, dia, outDir) {
@@ -558,6 +579,14 @@ async function contenidoEspecies(browser, hoy, dia, outDir) {
 
 const tipoPost = (post) => (/^tutorial-/.test(post.archivo) ? (post.reel ? 'Reel tutorial' : 'Tutorial') : post.reel ? 'Reel' : /^tip-/.test(post.archivo) ? 'Tip' : /^especie-/.test(post.archivo) ? 'Especie de la semana' : /^normativa-/.test(post.archivo) ? 'Pesca responsable' : /^aviso-/.test(post.archivo) ? 'Aviso de temporada' : /^tutorial-/.test(post.archivo) ? (post.reel ? 'Reel tutorial' : 'Tutorial') : 'Post');
 export async function publicar(hoy, outDir, posts) {
+  // Lo enviado hoy a TikTok (TikTok no deja consultarlo): se lee del resultado ya publicado.
+  const enviadosTikTok = new Set();
+  if (tiktok.tiktokActivo()) {
+    try {
+      const prev = await fetch(`${cfg.publicUrl}/resultado-${hoy}.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null));
+      for (const r of prev?.resultados || []) if (/^TikTok/.test(r.tipo) && r.estado !== 'error') enviadosTikTok.add(r.archivo);
+    } catch { /* primera corrida del día */ }
+  }
   if (!cfg.igToken || !cfg.igUserId || !cfg.publicUrl) throw new Error('Faltan IG_ACCESS_TOKEN, IG_USER_ID o PUBLIC_URL');
   const espera = Number(process.env.ESPERA_MAX_SEG || 0);
   if (espera > 0) { const s = Math.floor(Math.random() * espera); log(`Espera aleatoria de ${s} s (evita choques entre instalaciones)`); await new Promise((r) => setTimeout(r, s * 1000)); }
@@ -595,6 +624,21 @@ export async function publicar(hoy, outDir, posts) {
         } catch (e) {
           log('ERROR historia Instagram:', e.message);
           resultados.push({ tipo: 'Historia', archivo: post.archivo, estado: 'error', error: e.message });
+        }
+      }
+    }
+    if (post.reel && tiktok.tiktokActivo()) {
+      if (enviadosTikTok.has(post.archivo) && !args.has('--forzar')) {
+        log(`TikTok: ya se había enviado hoy ${post.archivo}`);
+        resultados.push({ tipo: `TikTok · ${tipoPost(post)}`, archivo: post.archivo, estado: 'ya estaba' });
+      } else {
+        try {
+          const r = await tiktok.subirVideo(path.join(outDir, post.archivo), post.ig, log);
+          log(`TikTok ${r.modo}: ${r.status} (${r.publish_id})`);
+          resultados.push({ tipo: `TikTok · ${tipoPost(post)}`, archivo: post.archivo, estado: 'publicado', modo: r.modo, link: r.modo === 'borrador' ? 'En tu bandeja de TikTok: ábrelo y toca Publicar' : '' });
+        } catch (e) {
+          log('ERROR TikTok:', e.message);
+          resultados.push({ tipo: `TikTok · ${tipoPost(post)}`, archivo: post.archivo, estado: 'error', error: e.message });
         }
       }
     }

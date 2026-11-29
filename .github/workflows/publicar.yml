@@ -33,6 +33,18 @@ jobs:
       HISTORIAS: ${{ vars.HISTORIAS || 'si' }}
       PUBLIC_DIR: ${{ github.workspace }}/medios
       PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      # Voz (Piper) y música de fondo
+      PIPER_BIN: /home/runner/piper/bin/piper
+      PIPER_VOZ: /home/runner/voces/${{ vars.VOZ || 'es_MX-claude-high' }}.onnx
+      PIPER_VELOCIDAD: ${{ vars.VOZ_VELOCIDAD || '0.9' }}
+      MUSICA: ${{ vars.MUSICA || 'si' }}
+      FORMATO_POSTS: ${{ vars.FORMATO_POSTS || 'reel' }}
+      # TikTok (opcional: se activa cuando existen los 3 secretos)
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+      TIKTOK_MODO: ${{ vars.TIKTOK_MODO || 'borrador' }}
+      TIKTOK_REFRESH_NUEVO_ARCHIVO: /tmp/tiktok-refresh
     steps:
       - uses: actions/checkout@v4
 
@@ -46,6 +58,18 @@ jobs:
           npm ci
           npx playwright install --with-deps chromium
           sudo apt-get install -y ffmpeg
+
+      - name: Voz (Piper) en español
+        run: |
+          python3 -m venv /home/runner/piper
+          /home/runner/piper/bin/pip install -q piper-tts
+          V="${{ vars.VOZ || 'es_MX-claude-high' }}"
+          L=$(echo "$V" | cut -d- -f1); N=$(echo "$V" | cut -d- -f2); Q=$(echo "$V" | cut -d- -f3)
+          mkdir -p /home/runner/voces
+          for ext in onnx onnx.json; do
+            curl -sfL -o "/home/runner/voces/$V.$ext" "https://huggingface.co/rhasspy/piper-voices/resolve/main/${L%%_*}/$L/$N/$Q/$V.$ext"
+          done
+          ls -la /home/runner/voces
 
       - name: Generar reel / imágenes del día
         run: node publicar-parte.mjs --generar
@@ -91,6 +115,17 @@ jobs:
 
       - name: Publicar (con control de duplicados)
         run: node publicar-parte.mjs --publicar
+
+      - name: Guardar el refresh token nuevo de TikTok (si cambió)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          [ -s /tmp/tiktok-refresh ] || exit 0
+          [ -n "$GH_TOKEN" ] || { echo "Falta GH_PAT para guardar el token de TikTok"; exit 0; }
+          gh secret set TIKTOK_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < /tmp/tiktok-refresh
+          rm -f /tmp/tiktok-refresh
+          echo "Secreto TIKTOK_REFRESH_TOKEN actualizado"
 
       - name: Guardar el resultado del día en la rama "medios" (para el aviso por correo)
         if: always()

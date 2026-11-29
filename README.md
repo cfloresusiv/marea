@@ -167,9 +167,44 @@ tail -n 50 /opt/marea-social/publicar.log
 
 En `.env`, `TIP_DAYS` define qué días sale el tip (0 = domingo … 6 = sábado).
 
-## TikTok
+## Voz y música (reels, historias, tips y tutoriales)
 
-La API de TikTok (Content Posting API) solo permite publicar en modo **privado** hasta que TikTok audite la app, lo que toma semanas. Por eso TikTok no está en el script. Opciones mientras tanto:
+Cada reel sale con **voz en off** y **música de fondo**, y la música baja sola cuando habla la voz.
 
-- Publicar en TikTok a mano o pedírselo a Claude, usando el mismo `reel-AAAA-MM-DD.mp4`.
-- Solicitar la auditoría en developers.tiktok.com y, cuando la aprueben, agregar TikTok al script.
+- **Voz:** [Piper](https://github.com/rhasspy/piper), una voz neuronal libre que corre dentro del mismo robot. Es gratis, sin cuentas ni límites. Por defecto usa `es_MX-claude-high`. Para cambiarla, crea la variable `VOZ` en **Settings → Secrets and variables → Actions → Variables**, por ejemplo `es_AR-daniela-high` o `es_MX-ald-medium`. `VOZ_VELOCIDAD` ajusta el ritmo; menos de 1 es más rápido, y el valor por defecto es `0.9`.
+- **Guion:** sale de los datos reales del día, por ejemplo *"¿Sale pesca hoy? ¡Sí, y buena! Playa Ritoque: 76 de cien, excelente. Mejor hora: de las ocho a las diez de la noche."* Las horas se leen en palabras.
+- **Música:** temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licencia CC BY 4.0. Cambia de tema cada día y el crédito se agrega solo al texto del post. Con `MUSICA=no` se desactiva.
+- **Tips y tutoriales:** salen como **reel**, con la imagen sobre un fondo desenfocado, un zoom lento, voz y música. Con `FORMATO_POSTS=imagen` vuelven a ser fotos.
+- **Historias:** usan el mismo reel con audio.
+
+> La API de Instagram no permite usar la biblioteca de música de Instagram, porque esa música está licenciada solo dentro de la app. Por eso el audio va incrustado en el video. En TikTok, en modo borrador, puedes cambiar la música por una en tendencia antes de publicar.
+
+## TikTok (automático)
+
+El robot sube cada reel a TikTok con la API oficial (*Content Posting API*).
+
+- **Modo `borrador`** (por defecto): el video llega a la **bandeja de entrada de TikTok** de @mareausiv, con una notificación. Lo abres, le pones música en tendencia si quieres, y tocas **Publicar**.
+- **Modo `directo`**: publica solo. TikTok lo permite en **público** recién cuando **audita la app**, lo que toma unas semanas. Antes de eso, los videos quedan privados. Para activarlo, crea la variable `TIKTOK_MODO=directo` después de la auditoría.
+
+### Configurar TikTok (una vez)
+
+1. En **developers.tiktok.com**, entra con la cuenta de TikTok **@mareausiv** y ve a **Manage apps → Connect an app**. Nombre: *Marea USIV*.
+2. Completa los datos de la app:
+   - **Ícono:** el de Marea.
+   - **Categoría:** *Lifestyle*.
+   - **Terms of Service URL:** `https://marea.usiv.cl/terminos.html`
+   - **Privacy Policy URL:** `https://marea.usiv.cl/privacidad.html`
+   - **Plataforma:** *Web*, con `https://marea.usiv.cl`.
+3. **Add products:**
+   - **Login Kit**, con la Redirect URI `https://marea.usiv.cl/tiktok/`.
+   - **Content Posting API**, con *Direct Post* activado.
+   - Los scopes deben ser `user.info.basic`, `video.upload` y `video.publish`.
+4. En **Sandbox**, agrega la cuenta @mareausiv como *Target user*. Así funciona mientras la app está en revisión.
+5. Copia la **Client key** y el **Client secret**. En GitHub, ve a **marea → Settings → Secrets and variables → Actions** y créalos como `TIKTOK_CLIENT_KEY` y `TIKTOK_CLIENT_SECRET`. `GH_PAT` ya existe.
+6. Abre **https://marea.usiv.cl/tiktok/**, pega la Client key, toca **Conectar con TikTok** y autoriza con @mareausiv. La página te muestra un **código**.
+7. En GitHub, ve a **Actions → Conectar TikTok → Run workflow**, pega el código y ejecútalo. El código vence en 10 minutos. Así queda el secreto `TIKTOK_REFRESH_TOKEN`, que dura 1 año y se renueva solo.
+8. Cuando quieras publicación 100 % automática, ve a developers.tiktok.com → tu app → **Submit for review** y explica el uso: *"publicar el parte de pesca diario de nuestra propia cuenta"*. Cuando la aprueben, crea la variable `TIKTOK_MODO=directo`.
+
+## Facebook
+
+Instagram comparte cada post en la página **Marea**, porque está activado "Compartir automáticamente" en el Centro de cuentas. Para publicar en Facebook directo por API, completa `FB_PAGE_TOKEN`.

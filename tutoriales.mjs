@@ -230,6 +230,7 @@ export async function reelMapa(chromium, mareaUrl, t, archivo, PEZ, log = consol
       '-map', '[out]', '-map', '2:a', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
       '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', archivo]);
     log(`Reel del mapa listo: ${n} cuadros (${archivo})`);
+    return top;
   } finally {
     await browser.close();
     fs.rmSync(tmp, { recursive: true, force: true });
