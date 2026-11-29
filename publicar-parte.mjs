@@ -110,7 +110,7 @@ const soloEmoji = (s) => s.length <= 4 && !/[\p{L}\p{N}]/u.test(s);
 export function parsearParte(texto) {
   const L = texto.split('\n').map((s) => s.trim()).filter(Boolean);
   const idx = (re, desde = 0) => L.findIndex((s, i) => i >= desde && re.test(s));
-  const p = { fecha: '', playa: '', indice: '', etiqueta: '', horario: '', chips: [], aviso: null, oleaje: null, agua: null, luna: null, tips: [], colores: [] };
+  const p = { fecha: '', playa: '', indice: '', etiqueta: '', horario: '', chips: [], aviso: null, oleaje: null, agua: null, luna: null, viento: null, tips: [], colores: [] };
 
   const iF = idx(/^(lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo),/i);
   if (iF >= 0) p.fecha = L[iF].replace(',', '').toLowerCase().replace(/^./, (c) => c.toUpperCase());
@@ -129,13 +129,16 @@ export function parsearParte(texto) {
   const iAv = idx(/^precauci[oó]n|^alerta|^atenci[oó]n/i);
   if (iAv >= 0 && iAv < iMM) p.aviso = { titulo: L[iAv], detalle: L[iAv + 1] || '' };
 
+  // Los datos se buscan en la tarjeta "Condiciones" (el desglose del índice también tiene una fila "Viento").
+  const iCond = idx(/^condiciones/i, iMM);
   const dato = (nombre) => {
-    const i = idx(new RegExp('^' + nombre + '$', 'i'), iMM);
+    const i = idx(new RegExp('^' + nombre + '$', 'i'), iCond >= 0 ? iCond : iMM);
     return i >= 0 ? { valor: L[i + 1] || '', sub: L[i + 2] || '' } : null;
   };
   p.oleaje = dato('Oleaje');
   p.agua = dato('Agua');
   p.luna = dato('Luna');
+  p.viento = dato('Viento');
 
   // Consejos de "Color del agua y señuelos"
   const iC = idx(/COLOR DEL AGUA/i);
@@ -181,7 +184,7 @@ export function htmlParte(p) {
     <div style="width:220px;height:220px;flex:none;border-radius:50%;border:16px solid #fff;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center"><div style="font-size:80px;font-weight:800;line-height:1">${esc(p.indice)}</div><div style="font-size:26px">${esc(p.etiqueta)}</div></div>
     <div><div style="font-size:28px;opacity:.9;letter-spacing:2px">MEJOR MOMENTO</div><div style="font-size:76px;font-weight:800">${esc(p.horario)}</div><div style="margin-top:10px">${p.chips.slice(0, 2).map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div></div>
   </div>
-  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:22px">${stat('🌊', 'Oleaje', p.oleaje)}${stat('🌡️', 'Agua', p.agua)}${stat('🌙', 'Luna', p.luna)}</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:22px">${stat('🌊', 'Oleaje', p.oleaje)}${stat('🌡️', 'Agua', p.agua)}${p.viento ? stat('💨', 'Viento', p.viento) : stat('🌙', 'Luna', p.luna)}</div>
   ${p.aviso ? `<div style="margin-top:22px;background:#ffd76a;color:#5a3d00;border-radius:24px;padding:18px 26px;font-size:30px;font-weight:700">⚠️ ${esc(p.aviso.titulo)}. ${esc(p.aviso.detalle)}</div>` : ''}
   <div class="foot"><span>Parte completo y otras playas 👉</span><span>marea.usiv.cl</span></div>`);
 }
@@ -220,7 +223,7 @@ const REEL_SEG = 12, REEL_FPS = 30;
 export function htmlReel(p) {
   const datos = JSON.stringify({
     playa: p.playa, fecha: p.fecha, indice: Number(p.indice) || 0, etiqueta: p.etiqueta, horario: p.horario,
-    chips: p.chips.slice(0, 3), aviso: p.aviso, oleaje: p.oleaje, agua: p.agua, luna: p.luna,
+    chips: p.chips.slice(0, 3), aviso: p.aviso, oleaje: p.oleaje, agua: p.agua, luna: p.luna, viento: p.viento,
   });
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#0a4fb8}
@@ -276,7 +279,7 @@ export function htmlReel(p) {
   $('etq').textContent = D.etiqueta;
   $('hor').textContent = D.horario;
   $('chips').innerHTML = D.chips.map((c, i) => '<span class="chip" id="c' + i + '">' + esc(c) + '</span>').join('');
-  const st = [['🌊','Oleaje',D.oleaje],['🌡️','Agua',D.agua],['🌙','Luna',D.luna]].filter((x) => x[2]);
+  const st = [['🌊','Oleaje',D.oleaje],['🌡️','Agua',D.agua],D.viento ? ['💨','Viento',D.viento] : ['🌙','Luna',D.luna]].filter((x) => x[2]);
   $('stats').innerHTML = st.map((s, i) => '<div class="card" id="s' + i + '" style="display:flex;align-items:center;gap:30px"><div style="font-size:70px">' + s[0] + '</div><div><div style="font-size:36px;opacity:.9">' + s[1] + '</div><div style="font-size:64px;font-weight:800">' + esc(s[2].valor) + '</div><div style="font-size:32px;opacity:.85">' + esc(s[2].sub) + '</div></div></div>').join('');
   if (D.aviso) { $('aviso').style.display = 'block'; $('aviso').textContent = '⚠️ ' + D.aviso.titulo + '. ' + D.aviso.detalle; }
 
