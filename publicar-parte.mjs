@@ -479,8 +479,16 @@ async function generar(hoy, dia, outDir) {
       const tema = await audio.ponerAudio(path.join(outDir, f), audio.guionParte(p), hoy, log).catch((e) => { log('AVISO: reel sin audio:', e.message); return null; });
       posts.push({ archivo: f, reel: true, ig: audio.conCredito(textoParte(p, false), tema), fb: audio.conCredito(textoParte(p, true), tema) });
     }
+    if (cfg.tipDays.includes(dia) && !p.tips.length) {
+      // La página solo muestra tips con alertas del agua: si hoy no hay, se usan los tips validados de la app.
+      try {
+        const lista = await fetch(new URL('/tips.json', cfg.mareaUrl)).then((r) => (r.ok ? r.json() : []));
+        const dia0 = Math.floor(Date.parse(hoy) / 864e5);
+        if (lista.length) p.tips = [lista[dia0 % lista.length]];
+      } catch (e) { log('AVISO: no pude leer tips.json:', e.message); }
+    }
     if (cfg.tipDays.includes(dia) && p.tips.length) {
-      const tip = p.tips[Number(hoy.slice(-2)) % p.tips.length];
+      const tip = p.tips.length === 1 ? p.tips[0] : p.tips[Number(hoy.slice(-2)) % p.tips.length];
       const f = `tip-${hoy}.jpg`;
       await renderizar(browser, htmlTip(p, tip), path.join(outDir, f));
       const post = await comoReel({ archivo: f, ig: textoTip(tip, false), fb: textoTip(tip, true) }, outDir, hoy,
