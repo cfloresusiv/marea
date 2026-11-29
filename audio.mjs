@@ -173,7 +173,8 @@ export function mezclar(videoIn, videoOut, voces, musica, log = console.log) {
   if (musica) args.push('-stream_loop', '-1', '-i', musica.archivo);
   const f = [];
   const extra = total - vDur;
-  f.push(extra > 0.05 ? `[0:v]tpad=stop_mode=clone:stop_duration=${extra.toFixed(2)}[v]` : '[0:v]null[v]');
+  const alargar = extra > 0.05;
+  if (alargar) f.push(`[0:v]tpad=stop_mode=clone:stop_duration=${extra.toFixed(2)}[v]`);
   pistas.forEach((p, i) => f.push(`[${i + 1}:a]aresample=44100,aformat=channel_layouts=stereo,adelay=${Math.round(p.ini * 1000)}|${Math.round(p.ini * 1000)},volume=1.35[a${i}]`));
   if (pistas.length) f.push(`${pistas.map((_, i) => `[a${i}]`).join('')}amix=inputs=${pistas.length}:normalize=0:duration=longest,apad=whole_dur=${total.toFixed(2)}[voz]`);
   if (musica) {
@@ -186,8 +187,8 @@ export function mezclar(videoIn, videoOut, voces, musica, log = console.log) {
     } else f.push('[mus]anull[aout]');
   } else if (pistas.length) f.push('[voz]anull[aout]');
   else return fs.copyFileSync(videoIn, videoOut);
-  args.push('-filter_complex', f.join(';'), '-map', '[v]', '-map', '[aout]',
-    '-c:v', extra > 0.05 ? 'libx264' : 'copy', ...(extra > 0.05 ? ['-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p'] : []),
+  args.push('-filter_complex', f.join(';'), '-map', alargar ? '[v]' : '0:v', '-map', '[aout]',
+    '-c:v', alargar ? 'libx264' : 'copy', ...(alargar ? ['-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p'] : []),
     '-c:a', 'aac', '-b:a', '160k', '-t', total.toFixed(2), '-movflags', '+faststart', videoOut);
   execFileSync('ffmpeg', args);
   log(`Audio listo: ${pistas.length} frases de voz${musica ? ` + “${musica.tema}”` : ''} (${total.toFixed(1)} s)`);
