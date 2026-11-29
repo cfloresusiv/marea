@@ -207,6 +207,10 @@ El robot sube cada reel a TikTok con la API oficial (*Content Posting API*).
 7. En GitHub, ve a **Actions → Conectar TikTok → Run workflow**, pega el código y ejecútalo. El código vence en 10 minutos. Así queda el secreto `TIKTOK_REFRESH_TOKEN`, que dura 1 año y se renueva solo.
 8. Cuando quieras publicación 100 % automática, ve a developers.tiktok.com → tu app → **Submit for review** y explica el uso: *"publicar el parte de pesca diario de nuestra propia cuenta"*. Cuando la aprueben, crea la variable `TIKTOK_MODO=directo`.
 
+## Video tutorial de la app
+
+`node video-tutorial.mjs Marea-tutorial.mp4` genera un video vertical de 1080×1920, de unos 100 segundos, con las **capturas reales y actuales** de marea.usiv.cl dentro de un celular. Recorre 12 pasos: Hoy, elegir playa, hora a hora, cómo se calcula, condiciones, agua y señuelos, dónde lanzar, mapa 3D, cómo llegar, especies, salidas e instalar. Cada paso lleva narración con la voz chilena, subtítulos y música. Vuelve a correrlo cuando la app cambie y el video queda al día.
+
 ## Facebook
 
 Instagram comparte cada post en la página **Marea**, porque está activado "Compartir automáticamente" en el Centro de cuentas. Para publicar en Facebook directo por API, completa `FB_PAGE_TOKEN`.
