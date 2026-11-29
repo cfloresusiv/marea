@@ -397,21 +397,53 @@ async function publicarFacebook(imagenUrl, mensaje) {
   return r.post_id || r.id;
 }
 
+// Vencimiento del token (se registra en cada corrida para avisar a tiempo).
+async function venceToken() {
+  if (!cfg.igToken.startsWith('EAA')) return null;
+  const t = encodeURIComponent(cfg.igToken);
+  const j = await fetch(`https://graph.facebook.com/${cfg.ver}/debug_token?input_token=${t}&access_token=${t}`).then((r) => r.json()).catch(() => ({}));
+  const d = j.data || {};
+  if (!('expires_at' in d)) return null;
+  const dias = d.expires_at === 0 ? Infinity : Math.floor((d.expires_at * 1000 - Date.now()) / 86400000);
+  log(`Token: ${dias === Infinity ? 'no caduca' : `vence en ${dias} días`}${d.is_valid === false ? ' (NO VÁLIDO)' : ''}`);
+  return dias;
+}
+
+// Renueva el token por otro de 60 días.
+// - Token de Instagram (IG…): refresh_access_token.
+// - Token de Facebook (EAA…): fb_exchange_token, necesita APP_SECRET (y APP_ID).
+// En GitHub Actions el token nuevo se deja en $TOKEN_NUEVO_ARCHIVO para que el flujo actualice el secreto; si no, en .env.
 async function renovarToken() {
-  if (!cfg.igToken) throw new Error('Falta IG_ACCESS_TOKEN en .env');
-  const r = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(cfg.igToken)}`).then((r) => r.json());
+  if (!cfg.igToken) throw new Error('Falta IG_ACCESS_TOKEN');
+  let r;
+  if (cfg.igToken.startsWith('EAA')) {
+    await venceToken();
+    const appId = process.env.APP_ID || '2860680451017932';
+    const secret = process.env.APP_SECRET;
+    if (!secret) throw new Error('Falta APP_SECRET para renovar un token de Facebook');
+    r = await fetch(`https://graph.facebook.com/${cfg.ver}/oauth/access_token?grant_type=fb_exchange_token&client_id=${appId}&client_secret=${encodeURIComponent(secret)}&fb_exchange_token=${encodeURIComponent(cfg.igToken)}`).then((x) => x.json());
+  } else {
+    r = await fetch(`https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(cfg.igToken)}`).then((x) => x.json());
+  }
   if (!r.access_token) throw new Error('No se pudo renovar el token: ' + JSON.stringify(r.error || r));
-  const f = path.join(DIR, '.env');
-  const env = fs.readFileSync(f, 'utf8').replace(/^IG_ACCESS_TOKEN=.*$/m, `IG_ACCESS_TOKEN=${r.access_token}`);
-  fs.writeFileSync(f, env, { mode: 0o600 });
-  log(`Token renovado. Vence en ${Math.round(r.expires_in / 86400)} días.`);
+  if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${r.access_token}`);
+  if (process.env.TOKEN_NUEVO_ARCHIVO) {
+    fs.writeFileSync(process.env.TOKEN_NUEVO_ARCHIVO, r.access_token, { mode: 0o600 });
+  } else {
+    const f = path.join(DIR, '.env');
+    const env = fs.readFileSync(f, 'utf8').replace(/^IG_ACCESS_TOKEN=.*$/m, `IG_ACCESS_TOKEN=${r.access_token}`);
+    fs.writeFileSync(f, env, { mode: 0o600 });
+  }
+  log(`Token renovado.${r.expires_in ? ` Vence en ${Math.round(r.expires_in / 86400)} días.` : ''}`);
 }
 
 // ---------- control de duplicados ----------
 // Antes de publicar se pregunta a Instagram qué hay publicado hoy. Así, aunque el programa esté
 // instalado en varios lugares (servidor + GitHub Actions), cada contenido sale UNA sola vez.
 const fechaChile = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
-const huella = (txt = '') => txt.replace(/\s+/g, ' ').trim().slice(0, 45);
+// Huella del tipo de contenido, no del dato del día: "🏖️ Parte de hoy en Playa Ritoque" (sin el índice ni las condiciones,
+// que cambian si se vuelve a leer el parte). Así un relanzamiento el mismo día no duplica el reel.
+const huella = (txt = '') => txt.replace(/\s+/g, ' ').trim().split(':')[0].replace(/[0-9]/g, '').slice(0, 45);
 async function publicadoHoyEnInstagram(hoy) {
   const base = `${cfg.igBase}/${cfg.ver}/${cfg.igUserId}`;
   const tok = encodeURIComponent(cfg.igToken);
@@ -589,6 +621,7 @@ async function main() {
   if (!soloGenerar) {
     try {
       await resolverCuentaFacebook();
+      await venceToken().catch(() => null);
       await publicar(hoy, outDir, posts);
       guardarResultado(hoy, outDir, null, posts);
     } catch (e) {
@@ -619,7 +652,18 @@ async function resolverCuentaFacebook() {
   const paginas = await get('me/accounts?fields=id,name,instagram_business_account{id,username}').then((j) => j.data || []);
   log(`Páginas visibles: ${paginas.map((x) => `${x.name} (${x.id})${x.instagram_business_account ? ' → IG @' + x.instagram_business_account.username : ' sin Instagram vinculado'}`).join('; ') || 'ninguna'}`);
   const pag = paginas.find((x) => x.instagram_business_account);
-  if (!pag) throw new Error('El token de Facebook no ve ninguna página con Instagram vinculado. Revisa permisos (instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement) y que @mareausiv esté vinculada a la página Marea.');
+  if (!pag) {
+    // Token del caso de uso "API de Instagram (inicio de sesión unificado)": no ve páginas, pero sí la cuenta de Instagram directo.
+    for (const id of [...new Set([cfg.igUserId, '17841475167456968'].filter(Boolean))]) {
+      const ig = await get(`${id}?fields=id,username`).catch((e) => { log(`Instagram ${id} no accesible: ${e.message}`); return null; });
+      if (ig?.username) {
+        cfg.igUserId = ig.id;
+        log(`Sin página visible; uso Instagram @${ig.username} (${ig.id}) directo con el token`);
+        return;
+      }
+    }
+    throw new Error('El token de Facebook no ve ninguna página con Instagram vinculado. Revisa permisos (instagram_basic, instagram_content_publish, pages_show_list, pages_read_engagement) y que @mareausiv esté vinculada a la página Marea.');
+  }
   cfg.igUserId = pag.instagram_business_account.id;
   log(`Usando Instagram @${pag.instagram_business_account.username} (${cfg.igUserId}) de la página ${pag.name}`);
 }
