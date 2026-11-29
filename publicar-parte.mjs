@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as esp from './especies.mjs';
+import * as tut from './tutoriales.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const args = new Set(process.argv.slice(2));
@@ -43,6 +44,7 @@ const cfg = {
   formato: (process.env.FORMATO || 'reel').toLowerCase(), // reel | imagen | ambos
   especieDays: (process.env.ESPECIE_DIAS || '1').split(',').map(Number),     // ficha "Especie de la semana" (lunes)
   normativaDays: (process.env.NORMATIVA_DIAS || '3').split(',').map(Number), // "Pesca responsable" (miércoles)
+  tutorialDays: (process.env.TUTORIAL_DIAS || '5,0').split(',').map(Number),   // "Cómo usar Marea" (viernes y domingo)
   historias: (process.env.HISTORIAS || 'si').toLowerCase() !== 'no', // publica también el reel como historia
 };
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -450,6 +452,10 @@ async function generar(hoy, dia, outDir) {
     }
     try { posts.push(...await contenidoEspecies(browser, hoy, dia, outDir)); }
     catch (e) { log('AVISO: no pude generar contenido de especies (el parte sí sale):', e.message); }
+    if (cfg.tutorialDays.includes(dia) || args.has('--tutorial')) {
+      try { posts.push(...await contenidoTutorial(browser, hoy, dia, outDir)); }
+      catch (e) { log('AVISO: no pude generar el tutorial (el parte sí sale):', e.message); }
+    }
 
     for (const post of posts) {
       fs.writeFileSync(path.join(outDir, post.archivo.replace(/\.(jpg|mp4)$/, '.txt')), `INSTAGRAM / TIKTOK:\n${post.ig}\n\nFACEBOOK:\n${post.fb}\n`);
@@ -463,6 +469,26 @@ async function generar(hoy, dia, outDir) {
 }
 
 // Especie de la semana, pesca responsable y avisos de apertura de temporada (datos reales de marea.usiv.cl)
+// "Cómo usar Marea": captura real de la app en un celular; el del mapa sale como reel grabado.
+async function contenidoTutorial(browser, hoy, dia, outDir) {
+  const t = process.env.TUTORIAL ? tut.TUTORIALES.find((x) => x.id === process.env.TUTORIAL) : tut.elegirTutorial(hoy, dia);
+  log('Tutorial de hoy:', t.id);
+  if (t.mapa) {
+    const arch = `tutorial-${t.id}-${hoy}.mp4`;
+    try {
+      await tut.reelMapa(chromium, cfg.mareaUrl, t, path.join(outDir, arch), PEZ, log);
+      return [{ archivo: arch, reel: true, ig: tut.textoTutorial(t, false), fb: tut.textoTutorial(t, true) }];
+    } catch (e) { log('AVISO: no pude grabar el reel del mapa, hago la imagen:', e.message); }
+  }
+  const png = path.join(outDir, `.captura-${t.id}.png`);
+  await tut.capturar(browser, cfg.mareaUrl, t, png);
+  const dataUrl = 'data:image/png;base64,' + fs.readFileSync(png).toString('base64');
+  fs.rmSync(png, { force: true });
+  const arch = `tutorial-${t.id}-${hoy}.jpg`;
+  await renderizar(browser, tut.htmlTutorial(t, dataUrl, PEZ), path.join(outDir, arch), 1350);
+  return [{ archivo: arch, ig: tut.textoTutorial(t, false), fb: tut.textoTutorial(t, true) }];
+}
+
 async function contenidoEspecies(browser, hoy, dia, outDir) {
   const out = [];
   const lista = await esp.leerEspecies(browser, cfg.mareaUrl);
@@ -498,7 +524,7 @@ async function contenidoEspecies(browser, hoy, dia, outDir) {
   return out;
 }
 
-const tipoPost = (post) => (post.reel ? 'Reel' : /^tip-/.test(post.archivo) ? 'Tip' : /^especie-/.test(post.archivo) ? 'Especie de la semana' : /^normativa-/.test(post.archivo) ? 'Pesca responsable' : /^aviso-/.test(post.archivo) ? 'Aviso de temporada' : 'Post');
+const tipoPost = (post) => (/^tutorial-/.test(post.archivo) ? (post.reel ? 'Reel tutorial' : 'Tutorial') : post.reel ? 'Reel' : /^tip-/.test(post.archivo) ? 'Tip' : /^especie-/.test(post.archivo) ? 'Especie de la semana' : /^normativa-/.test(post.archivo) ? 'Pesca responsable' : /^aviso-/.test(post.archivo) ? 'Aviso de temporada' : /^tutorial-/.test(post.archivo) ? (post.reel ? 'Reel tutorial' : 'Tutorial') : 'Post');
 export async function publicar(hoy, outDir, posts) {
   if (!cfg.igToken || !cfg.igUserId || !cfg.publicUrl) throw new Error('Faltan IG_ACCESS_TOKEN, IG_USER_ID o PUBLIC_URL');
   const espera = Number(process.env.ESPERA_MAX_SEG || 0);
