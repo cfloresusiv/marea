@@ -72,7 +72,7 @@ function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
   const lineas = resultados.map((r) => `${iconos[r.estado]} ${r.tipo}: ${r.estado}${r.link ? `\n${r.link}` : ''}${r.error ? ` (${r.error.slice(0, 140)})` : ''}`);
   // Texto para WhatsApp: siempre el parte del día (sin hashtags), listo para compartir.
   const principal = posts.find((x) => x.reel) || posts[0];
-  const parte = principal ? principal.ig.split('\n').filter((l) => !/^#/.test(l.trim()) && !/link en la bio/i.test(l)).join('\n').trim() : '';
+  const parte = principal ? principal.ig.split('\n').filter((l) => !/^#/.test(l.trim()) && !/link en la bio/i.test(l) && !/^🎵/.test(l.trim())).join('\n').trim() : '';
   const wsp = [
     EXTRA ? `🎣 *Marea · publicación extra (${EXTRA})*` : `🎣 *Parte de pesca de hoy · Marea*`,
     '',
