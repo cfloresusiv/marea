@@ -198,3 +198,22 @@ jobs:
           for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Marea · publicación del in:title" --json number,title --jq ".[] | select(.title | contains(\"$HOY\") | not) | .number"); do
             gh issue close "$n" --repo "$GITHUB_REPOSITORY" || true
           done
+
+      - name: Correo del día (Gmail, sin depender de nada más)
+        if: always() && steps.ya.outputs.listo != 'true'
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          CORREO_AVISO: ${{ secrets.CORREO_AVISO }}
+        run: |
+          HOY=$(date +%F); F="/tmp/resultado-$HOY.json"
+          [ -f "$F" ] || exit 0
+          [ -n "$GMAIL_USER" ] && [ -n "$GMAIL_APP_PASSWORD" ] || { echo "Correo: faltan GMAIL_USER / GMAIL_APP_PASSWORD (ver README)"; exit 0; }
+          export PARA="${CORREO_AVISO:-$GMAIL_USER}"
+          node -e "
+            const r=require('$F'); const c=r.correo||{asunto:'Marea · publicación del '+r.fecha,texto:(r.estado||'')+'\n\n'+(r.wsp||'')};
+            const b64=(x)=>Buffer.from(x,'utf8').toString('base64');
+            const msg=['From: Marea <'+process.env.GMAIL_USER+'>','To: '+process.env.PARA,'Subject: =?UTF-8?B?'+b64(c.asunto)+'?=','MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',b64(c.texto).replace(/.{76}/g,'\$&\r\n')].join('\r\n');
+            require('fs').writeFileSync('/tmp/correo.eml',msg);"
+          curl -sS --ssl-reqd --url 'smtps://smtp.gmail.com:465' --user "$GMAIL_USER:$GMAIL_APP_PASSWORD" \
+            --mail-from "$GMAIL_USER" --mail-rcpt "$PARA" --upload-file /tmp/correo.eml && echo "Correo enviado"

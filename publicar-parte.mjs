@@ -104,7 +104,25 @@ function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
   const tiktokManual = reel && !resultados.some((r) => /^TikTok/.test(r.tipo) && r.estado === 'publicado')
     ? { video: `${cfg.publicUrl}/${reel.archivo}`, texto: reel.ig.replace(/\(link en la bio\)/g, '(link en mi perfil)') }
     : null;
-  const data = { fecha: hoy, ok, error: errorGeneral || null, resultados, wsp, estado, caption: principal?.ig || '', tiktokManual };
+  const publicados = resultados.filter((r) => r.estado === 'publicado' && r.hora).sort((a, b) => a.hora.localeCompare(b.hora));
+  const correo = {
+    asunto: ok ? `Marea · publicado ${hoy} a las ${publicados[0]?.hora ?? ''} ✅` : `Marea · publicación del ${hoy} ⚠️ (publicar a mano)`,
+    texto: [
+      '📅 Publicado hoy:',
+      ...resultados.map((r) => `${r.estado === 'publicado' ? (r.hora ?? '') + ' · ' : ''}Instagram ${r.tipo} ${r.estado === 'publicado' ? '✅' : r.estado === 'error' ? '❌ ' + (r.error || '').slice(0, 160) : '☑️'}${r.link ? ' ' + r.link : ''}`.replace('Instagram TikTok', 'TikTok')),
+      ...(errorGeneral ? [`❌ ${errorGeneral.slice(0, 300)}`] : []),
+      ...(ok ? ['📘 Facebook: la página Marea lo comparte automáticamente desde Instagram, a la misma hora.'] : []),
+      ...(!ok ? ['', 'Qué hacer: si dice 190, el token de Meta venció (generar uno nuevo y actualizar IG_ACCESS_TOKEN en GitHub). Si dice "API access blocked", revisar alertas en developers.facebook.com → Marea USIV. Para publicar a mano usa el reel y el texto de abajo.'] : []),
+      '', '———', 'Copia y pega en WhatsApp:', '', wsp,
+      ...(tiktokManual ? ['', '———', '📱 TIKTOK (a mano, 1 minuto):',
+        `1. Abre este enlace en el celular y guarda el video (iPhone: Compartir → Guardar video · Android: ⋮ → Descargar): ${tiktokManual.video}`,
+        '2. Abre TikTok → + → Subir → elige el video → Siguiente.',
+        '3. Pega este texto en la descripción:', '', tiktokManual.texto, '',
+        '4. Toca Publicar. Mejor hora en TikTok: 12:00–14:00 o 19:00–21:00.'] : []),
+      ...(!ok && principal ? ['', '———', 'Texto del reel para publicar a mano:', '', principal.ig] : []),
+    ].join('\n'),
+  };
+  const data = { fecha: hoy, ok, error: errorGeneral || null, resultados, wsp, estado, caption: principal?.ig || '', tiktokManual, correo };
   try { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, `resultado-${hoy}.json`), JSON.stringify(data, null, 1)); log(`Resultado guardado: resultado-${hoy}.json (${ok ? 'ok' : 'con errores'})`); }
   catch (e) { log('No pude guardar el resultado:', e.message); }
 }

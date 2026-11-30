@@ -209,6 +209,22 @@ El robot sube cada reel a TikTok con la API oficial (*Content Posting API*).
 7. En GitHub, ve a **Actions → Conectar TikTok → Run workflow**, pega el código y ejecútalo. El código vence en 10 minutos. Así queda el secreto `TIKTOK_REFRESH_TOKEN`, que dura 1 año y se renueva solo.
 8. Cuando quieras publicación 100 % automática, ve a developers.tiktok.com → tu app → **Submit for review** y explica el uso: *"publicar el parte de pesca diario de nuestra propia cuenta"*. Cuando la aprueben, crea la variable `TIKTOK_MODO=directo`.
 
+## Correo diario automático (lo envía GitHub)
+
+Al terminar cada publicación, GitHub manda un correo con:
+- La **hora exacta** de cada publicación en Instagram. Facebook la comparte a la misma hora.
+- El **texto para WhatsApp**.
+- El **paso a paso para subir el reel a TikTok**.
+
+No depende de ningún PC ni de otra herramienta. Se configura una vez:
+
+1. Entra a myaccount.google.com con **mareausiv@gmail.com** y ve a **Seguridad → Verificación en 2 pasos**. Actívala si no lo está.
+2. En **myaccount.google.com/apppasswords**, crea una contraseña de aplicación con el nombre *Marea GitHub*. Copia las 16 letras.
+3. En GitHub, ve a **marea → Settings → Secrets and variables → Actions** y crea estos secretos:
+   - `GMAIL_USER` = `mareausiv@gmail.com`
+   - `GMAIL_APP_PASSWORD` = las 16 letras, sin espacios
+   - `CORREO_AVISO` = el correo donde quieres recibir el aviso. Va como **secreto** para que no quede visible en el repositorio, que es público.
+
 ## Video tutorial de la app
 
 `node video-tutorial.mjs Marea-tutorial.mp4` genera un video vertical de 1080×1920, de unos 100 segundos, con las **capturas reales y actuales** de marea.usiv.cl dentro de un celular. Recorre 12 pasos: Hoy, elegir playa, hora a hora, cómo se calcula, condiciones, agua y señuelos, dónde lanzar, mapa 3D, cómo llegar, especies, salidas e instalar. Cada paso lleva narración con la voz chilena, subtítulos y música. Vuelve a correrlo cuando la app cambie y el video queda al día.
