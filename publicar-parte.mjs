@@ -58,7 +58,10 @@ if (EXTRA && !['tip', 'especie', 'normativa', 'tutorial'].includes(EXTRA)) throw
 if (EXTRA) cfg.historias = false; // la historia del día ya salió con el parte
 
 // ---------- resultado del día (para el aviso por correo / WhatsApp) ----------
-const resultados = []; // { tipo, archivo, estado: 'publicado'|'ya estaba'|'error', id?, link?, error? }
+const resultados = []; // { tipo, archivo, estado: 'publicado'|'ya estaba'|'error', id?, link?, error?, hora }
+const horaChile = () => new Date().toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false });
+{ const push = resultados.push.bind(resultados); resultados.push = (...r) => push(...r.map((x) => ({ hora: horaChile(), ...x }))); }
+let resultadoPrevio = null; // resultado ya publicado hoy por una corrida anterior (para conservar horas y enlaces)
 async function enlace(id) {
   try {
     const r = await fetch(`${cfg.igBase}/${cfg.ver}/${id}?fields=permalink&access_token=${encodeURIComponent(cfg.igToken)}`).then((x) => x.json());
@@ -69,7 +72,13 @@ function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
   if (PRUEBA || !outDir) return;
   const ok = !errorGeneral && resultados.length > 0 && resultados.every((r) => r.estado !== 'error');
   const iconos = { publicado: '✅', 'ya estaba': '☑️', error: '❌' };
-  const lineas = resultados.map((r) => `${iconos[r.estado]} ${r.tipo}: ${r.estado}${r.link ? `\n${r.link}` : ''}${r.error ? ` (${r.error.slice(0, 140)})` : ''}`);
+  // "ya estaba": se recupera la hora y el enlace de la corrida que sí publicó.
+  for (const r of resultados) {
+    if (r.estado !== 'ya estaba') continue;
+    const prev = (resultadoPrevio?.resultados || []).find((x) => x.tipo === r.tipo && x.estado === 'publicado');
+    if (prev) Object.assign(r, { estado: 'publicado', hora: prev.hora, link: prev.link || r.link });
+  }
+  const lineas = resultados.map((r) => `${iconos[r.estado]} ${r.tipo}: ${r.estado}${r.estado === 'publicado' && r.hora ? ` a las ${r.hora}` : ''}${r.link ? `\n${r.link}` : ''}${r.error ? ` (${r.error.slice(0, 140)})` : ''}`);
   // Texto para WhatsApp: siempre el parte del día (sin hashtags), listo para compartir.
   const principal = posts.find((x) => x.reel) || posts[0];
   const parte = principal ? principal.ig.split('\n').filter((l) => !/^#/.test(l.trim()) && !/link en la bio/i.test(l) && !/^🎵/.test(l.trim())).join('\n').trim() : '';
@@ -87,9 +96,15 @@ function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
     ok ? '✅ Todo publicado en redes.' : '⚠️ Hubo problemas con la publicación de hoy.',
     ...lineas,
     ...(errorGeneral ? [`❌ ${errorGeneral.slice(0, 300)}`] : []),
+    ...(ok ? ['📘 Facebook: la página Marea lo comparte automáticamente desde Instagram, a la misma hora.'] : []),
     ...(principal ? [`Reel/imagen de hoy: ${cfg.publicUrl}/${principal.archivo}`] : []),
   ].join('\n');
-  const data = { fecha: hoy, ok, error: errorGeneral || null, resultados, wsp, estado, caption: principal?.ig || '' };
+  // TikTok a mano (mientras no esté conectado por API): enlace directo al video y texto listo.
+  const reel = posts.find((x) => x.reel);
+  const tiktokManual = reel && !resultados.some((r) => /^TikTok/.test(r.tipo) && r.estado === 'publicado')
+    ? { video: `${cfg.publicUrl}/${reel.archivo}`, texto: reel.ig.replace(/\(link en la bio\)/g, '(link en mi perfil)') }
+    : null;
+  const data = { fecha: hoy, ok, error: errorGeneral || null, resultados, wsp, estado, caption: principal?.ig || '', tiktokManual };
   try { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, `resultado-${hoy}.json`), JSON.stringify(data, null, 1)); log(`Resultado guardado: resultado-${hoy}.json (${ok ? 'ok' : 'con errores'})`); }
   catch (e) { log('No pude guardar el resultado:', e.message); }
 }
@@ -620,12 +635,10 @@ const tipoPost = (post) => (/^tutorial-/.test(post.archivo) ? (post.reel ? 'Reel
 export async function publicar(hoy, outDir, posts) {
   // Lo enviado hoy a TikTok (TikTok no deja consultarlo): se lee del resultado ya publicado.
   const enviadosTikTok = new Set();
-  if (tiktok.tiktokActivo()) {
-    try {
-      const prev = await fetch(`${cfg.publicUrl}/resultado-${hoy}.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null));
-      for (const r of prev?.resultados || []) if (/^TikTok/.test(r.tipo) && r.estado !== 'error') enviadosTikTok.add(r.archivo);
-    } catch { /* primera corrida del día */ }
-  }
+  try {
+    resultadoPrevio = await fetch(`${cfg.publicUrl}/resultado-${hoy}.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null));
+    for (const r of resultadoPrevio?.resultados || []) if (/^TikTok/.test(r.tipo) && r.estado !== 'error') enviadosTikTok.add(r.archivo);
+  } catch { /* primera corrida del día */ }
   if (!cfg.igToken || !cfg.igUserId || !cfg.publicUrl) throw new Error('Faltan IG_ACCESS_TOKEN, IG_USER_ID o PUBLIC_URL');
   const espera = Number(process.env.ESPERA_MAX_SEG || 0);
   if (espera > 0) { const s = Math.floor(Math.random() * espera); log(`Espera aleatoria de ${s} s (evita choques entre instalaciones)`); await new Promise((r) => setTimeout(r, s * 1000)); }

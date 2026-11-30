@@ -190,7 +190,7 @@ jobs:
             const r=require('$F');
             const titulo='Marea · publicación del '+r.fecha+(r.ok?' ✅':' ⚠️ (publicar a mano)');
             const cuerpo=['**Copia y pega en WhatsApp:**','','\x60\x60\x60',r.wsp||'','\x60\x60\x60','','---','',(r.estado||r.error||'').replace(/\n/g,'  \n'),
-              ...(r.ok?[]:['','**Texto del reel para publicar a mano:**','','\x60\x60\x60',r.caption||'','\x60\x60\x60'])].join('\n');
+              ...(r.ok?[]:['','**Texto del reel para publicar a mano:**','','\x60\x60\x60',r.caption||'','\x60\x60\x60']),...(r.tiktokManual?['','**📱 TikTok (a mano):** descarga el video → '+r.tiktokManual.video,'','\x60\x60\x60',r.tiktokManual.texto,'\x60\x60\x60']:[])].join('\n');
             require('fs').writeFileSync('/tmp/aviso.md',cuerpo);require('fs').writeFileSync('/tmp/titulo.txt',titulo);"
           gh issue create --repo "$GITHUB_REPOSITORY" --title "$(cat /tmp/titulo.txt)" --body-file /tmp/aviso.md --assignee "$GITHUB_REPOSITORY_OWNER" \
             || gh issue create --repo "$GITHUB_REPOSITORY" --title "$(cat /tmp/titulo.txt)" --body-file /tmp/aviso.md
