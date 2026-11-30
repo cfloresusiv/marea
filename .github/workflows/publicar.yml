@@ -8,6 +8,9 @@ on:
     # GitHub usa hora UTC: 10:40 UTC = 07:40 en Chile con horario de verano (oct–abr).
     # En invierno (abr–sep) sale a las 06:40. GitHub a veces atrasa los cron unos minutos.
     - cron: '40 10 * * *'
+    # Respaldos: GitHub a veces atrasa o se salta un cron. Si ya se publicó hoy, terminan al instante.
+    - cron: '25 11 * * *'
+    - cron: '5 12 * * *'
   workflow_dispatch:      # botón "Run workflow" para publicar a mano
     inputs:
       extra:
@@ -60,20 +63,31 @@ jobs:
       TIKTOK_MODO: ${{ vars.TIKTOK_MODO || 'borrador' }}
       TIKTOK_REFRESH_NUEVO_ARCHIVO: /tmp/tiktok-refresh
     steps:
-      - uses: actions/checkout@v4
+      - name: ¿Ya se publicó hoy? (solo respaldos programados)
+        id: ya
+        run: |
+          HOY=$(date +%F)
+          if [ "${{ github.event_name }}" = "schedule" ] && curl -sf "$PUBLIC_URL/resultado-$HOY.json?t=$(date +%s)" | grep -q '"ok": true'; then
+            echo "Ya se publicó hoy: nada que hacer."; echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ya.outputs.listo != 'true'
+        uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
+        if: steps.ya.outputs.listo != 'true'
         with:
           node-version: 20
           cache: npm
 
       - name: Instalar dependencias
+        if: steps.ya.outputs.listo != 'true'
         run: |
           npm ci
           npx playwright install --with-deps chromium
           sudo apt-get install -y ffmpeg
 
       - name: Voz (neural chilena + Piper de respaldo)
+        if: steps.ya.outputs.listo != 'true'
         run: |
           python3 -m venv /home/runner/piper
           /home/runner/piper/bin/pip install -q piper-tts edge-tts
@@ -86,9 +100,11 @@ jobs:
           ls -la /home/runner/voces
 
       - name: Generar reel / imágenes del día
+        if: steps.ya.outputs.listo != 'true'
         run: node publicar-parte.mjs --generar
 
       - name: Subir archivos a la rama "medios" (GitHub Pages)
+        if: steps.ya.outputs.listo != 'true'
         run: |
           HOY=$(date +%F)
           ORIG=$(git rev-parse --abbrev-ref HEAD)
@@ -118,6 +134,7 @@ jobs:
           mv /tmp/medios-hoy medios
 
       - name: Esperar a que GitHub Pages sirva el archivo
+        if: steps.ya.outputs.listo != 'true'
         run: |
           ARCH=$(node -e "const p=require('./medios/posts-'+new Date().toLocaleDateString('sv-SE',{timeZone:'America/Santiago'})+'.json');console.log(p[0].archivo)")
           for i in $(seq 1 40); do
@@ -128,10 +145,11 @@ jobs:
           echo "GitHub Pages no publicó el archivo a tiempo" && exit 1
 
       - name: Publicar (con control de duplicados)
+        if: steps.ya.outputs.listo != 'true'
         run: node publicar-parte.mjs --publicar
 
       - name: Guardar el refresh token nuevo de TikTok (si cambió)
-        if: always()
+        if: always() && steps.ya.outputs.listo != 'true'
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
@@ -142,7 +160,7 @@ jobs:
           echo "Secreto TIKTOK_REFRESH_TOKEN actualizado"
 
       - name: Guardar el resultado del día en la rama "medios" (para el aviso por correo)
-        if: always()
+        if: always() && steps.ya.outputs.listo != 'true'
         run: |
           HOY=$(date +%F)
           [ -f "medios/resultado-$HOY.json" ] || node -e "
@@ -161,7 +179,7 @@ jobs:
           git push origin medios
 
       - name: Aviso del día (issue en GitHub → te llega por correo)
-        if: always()
+        if: always() && steps.ya.outputs.listo != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
