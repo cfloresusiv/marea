@@ -104,6 +104,17 @@ export function avisoTemporada(ficha, hoy) {
       const f = fechaDe(linea, anio);
       if (f === sumarDias(hoy, 1)) return { tipo: 'cierra-manana', especie: ficha.nombre, fecha: f };
     }
+    // Formato de la app: "Veda: del 1 de octubre al 30 de noviembre (...)".
+    const rango = linea.match(/veda:?\s+del\s+(\d{1,2} de \p{L}+)\s+al\s+(\d{1,2} de \p{L}+)/iu);
+    if (rango) {
+      const desde = fechaDe(rango[1], anio);
+      if (desde === sumarDias(hoy, 1)) return { tipo: 'cierra-manana', especie: ficha.nombre, fecha: desde };
+      const finDe = (a) => { const x = fechaDe(rango[2], a); return x && sumarDias(x, 1); }; // abre el día después del fin de la veda
+      for (const f of [finDe(anio - 1), finDe(anio)]) {
+        if (f === hoy) return { tipo: 'abre', especie: ficha.nombre, fecha: f };
+        if (f === sumarDias(hoy, 1)) return { tipo: 'abre-manana', especie: ficha.nombre, fecha: f };
+      }
+    }
   }
   return null;
 }
