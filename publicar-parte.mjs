@@ -424,9 +424,10 @@ async function publicarReelInstagram(videoUrl, caption) {
   const pub = await graph(`${base}/media_publish`, { creation_id: id, access_token: cfg.igToken });
   return pub.id;
 }
-async function publicarHistoriaInstagram(videoUrl) {
+async function publicarHistoriaInstagram(url) {
   const base = `${cfg.igBase}/${cfg.ver}/${cfg.igUserId}`;
-  const { id } = await graph(`${base}/media`, { media_type: 'STORIES', video_url: videoUrl, access_token: cfg.igToken });
+  const esVideo = /\.(mp4|mov)(\?|$)/i.test(url);
+  const { id } = await graph(`${base}/media`, { media_type: 'STORIES', [esVideo ? 'video_url' : 'image_url']: url, access_token: cfg.igToken });
   for (let i = 0; i < 60; i++) {
     const r = await fetch(`${cfg.igBase}/${cfg.ver}/${id}?fields=status_code&access_token=${encodeURIComponent(cfg.igToken)}`).then((r) => r.json());
     if (r.status_code === 'FINISHED') break;
@@ -728,6 +729,17 @@ export async function publicar(hoy, outDir, posts) {
 
 async function main() {
   if (args.has('--renovar-token')) return renovarToken();
+  if (args.has('--historias-destacadas')) {
+    // Publica, en orden, las historias de las destacadas (una URL pública por línea en el archivo indicado).
+    const lista = fs.readFileSync(process.argv[process.argv.indexOf('--historias-destacadas') + 1], 'utf8').split('\n').map((x) => x.trim()).filter(Boolean);
+    await resolverCuentaFacebook();
+    for (const url of lista) {
+      try { log('Historia publicada:', await publicarHistoriaInstagram(url), url); }
+      catch (e) { log('ERROR historia:', url, e.message); process.exitCode = 1; }
+      await new Promise((r) => setTimeout(r, 4000)); // en orden y sin saturar la API
+    }
+    return;
+  }
   const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' }); // AAAA-MM-DD
   const dia = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Santiago' })).getDay();
   const outDir = PRUEBA ? path.join(DIR, 'salida') : cfg.publicDir;

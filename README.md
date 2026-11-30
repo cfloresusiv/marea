@@ -225,6 +225,19 @@ No depende de ningún PC ni de otra herramienta. Se configura una vez:
    - `GMAIL_APP_PASSWORD` = las 16 letras, sin espacios
    - `CORREO_AVISO` = el correo donde quieres recibir el aviso. Va como **secreto** para que no quede visible en el repositorio, que es público.
 
+## Historias destacadas del perfil
+
+Instagram **no permite crear destacadas por API**, así que se arman en dos partes:
+
+1. **GitHub publica las historias.** Ve a **Actions → Historias para destacadas → Run workflow** y elige `todas` o un grupo. Las historias están en `destacadas/historias/`:
+   - `como-usar-1..3.mp4`: el tutorial de la app en 3 partes de menos de 60 s.
+   - `instalar.mp4`
+   - `tips-1..7.jpg`
+   - `playas-mapa-3d.mp4`
+
+   Para regenerarlas con la app al día, usa `node video-tutorial.mjs --historias destacadas/historias` y `node historias-destacadas.mjs destacadas/historias`.
+2. **En la app de Instagram, se agrupan una vez por destacada.** Ve a **Perfil → + Nuevo**, marca las historias del grupo, toca **Siguiente**, ponle nombre y en **Editar portada** elige la imagen de `destacadas/` (`como-usar.png`, `tips.png`, `playas.png`, `parte.png`).
+
 ## Video tutorial de la app
 
 `node video-tutorial.mjs Marea-tutorial.mp4` genera un video vertical de 1080×1920, de unos 100 segundos, con las **capturas reales y actuales** de marea.usiv.cl dentro de un celular. Recorre 12 pasos: Hoy, elegir playa, hora a hora, cómo se calcula, condiciones, agua y señuelos, dónde lanzar, mapa 3D, cómo llegar, especies, salidas e instalar. Cada paso lleva narración con la voz chilena, subtítulos y música. Vuelve a correrlo cuando la app cambie y el video queda al día.

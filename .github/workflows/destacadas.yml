@@ -1,0 +1,67 @@
+# Marea · publica las historias de las destacadas del perfil (manual, cuando se renuevan).
+# Instagram no permite crear destacadas por API: este flujo publica las historias en orden y luego,
+# en la app, se agrupan con "+ Nuevo" (ver README → Destacadas).
+name: Historias para destacadas
+
+on:
+  workflow_dispatch:
+    inputs:
+      grupo:
+        description: 'Qué publicar'
+        type: choice
+        default: 'todas'
+        options: ['todas', 'como-usar', 'instalar', 'tips', 'playas']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: parte-diario
+  cancel-in-progress: false
+
+jobs:
+  historias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: America/Santiago
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ vars.IG_USER_ID || '17841475167456968' }}
+      IG_API_BASE: ${{ vars.IG_API_BASE || 'https://graph.instagram.com' }}
+      PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --ignore-scripts
+
+      - name: Copiar las historias a GitHub Pages (rama medios)
+        run: |
+          rm -rf /tmp/historias && cp -r destacadas/historias /tmp/historias
+          git config user.name "marea-bot"; git config user.email "marea-bot@users.noreply.github.com"
+          git fetch origin medios
+          git switch -f -C medios origin/medios
+          mkdir -p destacadas && rm -rf destacadas/historias && cp -r /tmp/historias destacadas/historias
+          git add destacadas
+          git commit -m "Historias de destacadas" || echo "sin cambios"
+          git push origin medios
+          git switch -f main
+
+      - name: Lista en orden
+        run: |
+          G="${{ inputs.grupo }}"
+          : > /tmp/lista.txt
+          add() { for f in "$@"; do [ -f "destacadas/historias/$f" ] && echo "$PUBLIC_URL/destacadas/historias/$f" >> /tmp/lista.txt; done; }
+          if [ "$G" = todas ] || [ "$G" = como-usar ]; then add como-usar-1.mp4 como-usar-2.mp4 como-usar-3.mp4; fi
+          if [ "$G" = todas ] || [ "$G" = instalar ]; then add instalar.mp4; fi
+          if [ "$G" = todas ] || [ "$G" = tips ]; then add $(cd destacadas/historias && ls tips-*.jpg | sort -V); fi
+          if [ "$G" = todas ] || [ "$G" = playas ]; then add playas-mapa-3d.mp4; fi
+          cat /tmp/lista.txt
+          ULT=$(tail -n1 /tmp/lista.txt)
+          for i in $(seq 1 40); do [ "$(curl -s -o /dev/null -w '%{http_code}' "$ULT")" = 200 ] && exit 0; sleep 15; done
+          echo "GitHub Pages no publicó los archivos a tiempo"; exit 1
+
+      - name: Publicar historias en Instagram (en orden)
+        run: node publicar-parte.mjs --historias-destacadas /tmp/lista.txt

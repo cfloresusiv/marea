@@ -165,19 +165,14 @@ function html(escenas) {
   </script></body></html>`;
 }
 
-async function main() {
-  const salida = path.resolve(process.argv[2] || 'video-tutorial-marea.mp4');
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'marea-tutorial-'));
+/** Renderiza una lista de escenas a un mp4 con voz y música. `n0` = numeración inicial de los pasos. */
+async function renderizarVideo(lista, cap, salida, hoy, n0 = 0) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'marea-video-'));
   try {
-    log('Capturando la app…');
-    const cap = await capturar(tmp);
-    const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
-
-    log('Narrando…');
-    let t = 0.3, n = 0;
+    let t = 0.3, n = n0;
     const escenas = [];
     const voces = [];
-    for (const e of ESCENAS) {
+    for (const e of lista) {
       if (!e.tarjeta && !cap[e.id]) { log('Sin captura, salto escena', e.id); continue; }
       const v = await audio.prepararVoz([{ t: 0, texto: e.texto }], log);
       const dur = Math.max(2.5, (v ? v.duracion : 4) + 0.15);
@@ -186,9 +181,7 @@ async function main() {
       t += dur + 0.25;
     }
     const total = t + 0.6;
-    log(`${escenas.length} escenas, ${total.toFixed(1)} s`);
-
-    log('Renderizando…');
+    log(`${path.basename(salida)}: ${escenas.length} escenas, ${total.toFixed(1)} s`);
     const frames = path.join(tmp, 'frames');
     fs.mkdirSync(frames);
     const browser = await chromium.launch();
@@ -199,17 +192,50 @@ async function main() {
     for (let i = 0; i < N; i++) {
       await page.evaluate((x) => window.render(x), i / FPS);
       await page.screenshot({ path: path.join(frames, `f${String(i).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 86 });
-      if (i % 240 === 0) log(`  ${i}/${N}`);
+      if (i % 480 === 0) log(`  ${i}/${N}`);
     }
     await browser.close();
     const mudo = path.join(tmp, 'mudo.mp4');
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(frames, 'f%05d.jpg'),
       '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-r', '30', '-movflags', '+faststart', mudo]);
-
-    log('Mezclando voz y música…');
     const musica = await audio.musicaDelDia(hoy, log);
     audio.mezclar(mudo, salida, voces, musica ? { ...musica } : null, log);
-    log(`Listo: ${salida}${musica ? ` · música “${musica.tema}” (crédito: ${audio.creditoMusica(musica.tema)})` : ''}`);
+    return { segundos: total, musica: musica?.tema ?? null };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+/** Partes para historias (máx. 60 s cada una), cortadas entre pasos. */
+export const PARTES_HISTORIAS = [
+  { archivo: 'como-usar-1.mp4', ids: ['intro', 'hoy', 'elegir', 'hora', 'calculo'] },
+  { archivo: 'como-usar-2.mp4', ids: ['condiciones', 'agua', 'puntos'] },
+  { archivo: 'como-usar-3.mp4', ids: ['mapa', 'playa', 'especies', 'salidas', 'outro'] },
+  { archivo: 'instalar.mp4', ids: ['instalar', 'outro'] },
+];
+
+async function main() {
+  const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
+  const iH = process.argv.indexOf('--historias');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'marea-tutorial-'));
+  try {
+    log('Capturando la app…');
+    const cap = await capturar(tmp);
+    if (iH > 0) {
+      const dir = path.resolve(process.argv[iH + 1] || 'historias');
+      fs.mkdirSync(dir, { recursive: true });
+      let n = 0;
+      for (const parte of PARTES_HISTORIAS) {
+        const lista = parte.ids.map((id) => ESCENAS.find((e) => e.id === id)).filter(Boolean);
+        const r = await renderizarVideo(lista, cap, path.join(dir, parte.archivo), hoy, parte.archivo === 'instalar.mp4' ? 0 : n);
+        if (parte.archivo !== 'instalar.mp4') n += lista.filter((e) => !e.tarjeta).length;
+        log(`Listo ${parte.archivo} (${r.segundos.toFixed(1)} s)${r.segundos > 60 ? ' ⚠️ más de 60 s' : ''}`);
+      }
+      return;
+    }
+    const salida = path.resolve(process.argv[2] || 'video-tutorial-marea.mp4');
+    const r = await renderizarVideo(ESCENAS, cap, salida, hoy);
+    log(`Listo: ${salida}${r.musica ? ` · música “${r.musica}” (crédito: ${audio.creditoMusica(r.musica)})` : ''}`);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
