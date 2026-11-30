@@ -60,7 +60,7 @@ if (EXTRA) cfg.historias = false; // la historia del día ya salió con el parte
 // ---------- resultado del día (para el aviso por correo / WhatsApp) ----------
 const resultados = []; // { tipo, archivo, estado: 'publicado'|'ya estaba'|'error', id?, link?, error?, hora }
 const horaChile = () => new Date().toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false });
-{ const push = resultados.push.bind(resultados); resultados.push = (...r) => push(...r.map((x) => ({ hora: horaChile(), ...x }))); }
+{ const push = resultados.push.bind(resultados); resultados.push = (...r) => push(...r.map((x) => (x.estado === 'ya estaba' ? x : { hora: horaChile(), ...x }))); }
 let resultadoPrevio = null; // resultado ya publicado hoy por una corrida anterior (para conservar horas y enlaces)
 async function enlace(id) {
   try {
@@ -76,7 +76,8 @@ function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
   for (const r of resultados) {
     if (r.estado !== 'ya estaba') continue;
     const prev = (resultadoPrevio?.resultados || []).find((x) => x.tipo === r.tipo && x.estado === 'publicado');
-    if (prev) Object.assign(r, { estado: 'publicado', hora: prev.hora, link: prev.link || r.link });
+    if (prev) Object.assign(r, { estado: 'publicado', hora: prev.hora || r.hora, link: prev.link || r.link });
+    else if (r.hora && !/^TikTok/.test(r.tipo)) r.estado = 'publicado'; // Instagram confirma que ya estaba publicado y a qué hora
   }
   const lineas = resultados.map((r) => `${iconos[r.estado]} ${r.tipo}: ${r.estado}${r.estado === 'publicado' && r.hora ? ` a las ${r.hora}` : ''}${r.link ? `\n${r.link}` : ''}${r.error ? ` (${r.error.slice(0, 140)})` : ''}`);
   // Texto para WhatsApp: siempre el parte del día (sin hashtags), listo para compartir.
@@ -486,6 +487,7 @@ async function renovarToken() {
 // ---------- control de duplicados ----------
 // Antes de publicar se pregunta a Instagram qué hay publicado hoy. Así, aunque el programa esté
 // instalado en varios lugares (servidor + GitHub Actions), cada contenido sale UNA sola vez.
+const horaDe = (iso) => new Date(iso).toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false });
 const fechaChile = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
 // Huella del tipo de contenido, no del dato del día: "🏖️ Parte de hoy en Playa Ritoque" (sin el índice ni las condiciones,
 // que cambian si se vuelve a leer el parte). Así un relanzamiento el mismo día no duplica el reel.
@@ -498,13 +500,21 @@ const huella = (txt = '') => {
 async function publicadoHoyEnInstagram(hoy) {
   const base = `${cfg.igBase}/${cfg.ver}/${cfg.igUserId}`;
   const tok = encodeURIComponent(cfg.igToken);
-  const feed = await fetch(`${base}/media?fields=caption,timestamp&limit=25&access_token=${tok}`).then((r) => r.json());
+  const feed = await fetch(`${base}/media?fields=caption,timestamp,permalink&limit=25&access_token=${tok}`).then((r) => r.json());
   if (feed.error) throw new Error('No pude revisar lo ya publicado en Instagram: ' + JSON.stringify(feed.error));
-  const captions = (feed.data || []).filter((m) => fechaChile(m.timestamp) === hoy).map((m) => huella(m.caption));
+  const deHoy = (feed.data || []).filter((m) => fechaChile(m.timestamp) === hoy);
+  const captions = deHoy.map((m) => huella(m.caption));
+  // Hora real y enlace de lo ya publicado (para el correo, aunque lo haya publicado otra corrida).
+  const info = new Map(deHoy.map((m) => [huella(m.caption), { hora: horaDe(m.timestamp), link: m.permalink }]));
   let historiaHoy = false;
+  let horaHistoria = null;
   const st = await fetch(`${base}/stories?fields=timestamp&access_token=${tok}`).then((r) => r.json()).catch(() => ({}));
-  if (st && st.data) historiaHoy = st.data.some((m) => fechaChile(m.timestamp) === hoy);
-  return { captions, historiaHoy };
+  if (st && st.data) {
+    const h = st.data.filter((m) => fechaChile(m.timestamp) === hoy);
+    historiaHoy = h.length > 0;
+    if (historiaHoy) horaHistoria = horaDe(h[h.length - 1].timestamp);
+  }
+  return { captions, historiaHoy, info, horaHistoria };
 }
 
 // ---------- principal ----------
@@ -665,7 +675,8 @@ export async function publicar(hoy, outDir, posts) {
     const url = `${cfg.publicUrl}/${post.archivo}`;
     if (ya.captions.includes(huella(post.ig)) && !args.has('--forzar')) {
       log(`Ya estaba publicado hoy en Instagram, lo salto: ${post.archivo}`);
-      resultados.push({ tipo: tipoPost(post), archivo: post.archivo, estado: 'ya estaba' });
+      const ig = ya.info.get(huella(post.ig));
+      resultados.push({ tipo: tipoPost(post), archivo: post.archivo, estado: 'ya estaba', ...(ig ? { hora: ig.hora, link: ig.link } : {}) });
     } else {
       try {
         const id = await (post.reel ? publicarReelInstagram(url, post.ig) : publicarInstagram(url, post.ig));
@@ -685,7 +696,7 @@ export async function publicar(hoy, outDir, posts) {
       const ya2 = await publicadoHoyEnInstagram(hoy);
       if (ya2.historiaHoy && !args.has('--forzar')) {
         log('Ya hay historia de hoy, la salto.');
-        resultados.push({ tipo: 'Historia', archivo: post.archivo, estado: 'ya estaba' });
+        resultados.push({ tipo: 'Historia', archivo: post.archivo, estado: 'ya estaba', ...(ya2.horaHistoria ? { hora: ya2.horaHistoria } : {}) });
       } else {
         try {
           const id = await publicarHistoriaInstagram(url);
