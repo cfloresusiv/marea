@@ -414,7 +414,7 @@ async function publicarInstagram(imagenUrl, caption) {
 }
 async function publicarReelInstagram(videoUrl, caption) {
   const base = `${cfg.igBase}/${cfg.ver}/${cfg.igUserId}`;
-  const { id } = await graph(`${base}/media`, { media_type: 'REELS', video_url: videoUrl, caption, share_to_feed: 'true', access_token: cfg.igToken });
+  const { id } = await graph(`${base}/media`, { media_type: 'REELS', video_url: videoUrl, caption, share_to_feed: 'true', thumb_offset: process.env.PORTADA_MS || '4500', access_token: cfg.igToken });
   for (let i = 0; i < 60; i++) { // los videos tardan más en procesarse (hasta ~5 min)
     const r = await fetch(`${cfg.igBase}/${cfg.ver}/${id}?fields=status_code&access_token=${encodeURIComponent(cfg.igToken)}`).then((r) => r.json());
     if (r.status_code === 'FINISHED') break;
