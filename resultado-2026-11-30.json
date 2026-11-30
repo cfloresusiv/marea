@@ -1,6 +1,6 @@
 {
  "fecha": "2026-11-30",
- "ok": true,
+ "ok": false,
  "error": null,
  "resultados": [
   {
@@ -15,17 +15,31 @@
    "archivo": "reel-2026-11-30.mp4",
    "estado": "publicado",
    "hora": "08:12"
+  },
+  {
+   "hora": "09:04",
+   "tipo": "Aviso de temporada",
+   "archivo": "aviso-corvina-2026-11-30.jpg",
+   "estado": "error",
+   "error": "https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"Only photo or video can be accepted as media type.\",\"code\":9004,\"type\":\"OAuthException\",\"error_subcode\":2207052,\"is_transient\":false,\"error_user_msg\":\"No se ha podido recuperar el contenido multimedia de este URI: https://cfloresusiv.github.io/marea/aviso-corvina-2026-11-30.jpg.Consulta la sección de limitaciones de nuestro documento de desarrollo para obtener más información: https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media#creating\",\"error_user_title\":\"Se ha producido un error al descargar el contenido multimedia. El URI de este contenido no cumple nuestros requisitos.\",\"fbtrace_id\":\"A7vq6KUPlKltyFbx4nXGZC6\"}"
+  },
+  {
+   "hora": "09:04",
+   "tipo": "Especie de la semana",
+   "archivo": "especie-cabinzagabinza-2026-11-30.jpg",
+   "estado": "error",
+   "error": "https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"Only photo or video can be accepted as media type.\",\"code\":9004,\"type\":\"OAuthException\",\"error_subcode\":2207052,\"is_transient\":false,\"error_user_msg\":\"No se ha podido recuperar el contenido multimedia de este URI: https://cfloresusiv.github.io/marea/especie-cabinzagabinza-2026-11-30.jpg.Consulta la sección de limitaciones de nuestro documento de desarrollo para obtener más información: https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media#creating\",\"error_user_title\":\"Se ha producido un error al descargar el contenido multimedia. El URI de este contenido no cumple nuestros requisitos.\",\"fbtrace_id\":\"AorBhiR74g7mDHikN4xWJzT\"}"
   }
  ],
  "wsp": "🎣 *Parte de pesca de hoy · Marea*\n\n🏖️ Parte de hoy en Playa Ritoque: 76/100 👍 (excelente). La mejor ventana es de 20:00 a 22:00, con atardecer y viento suave.\n\n¿Quién va? 👇\nRevisa tu playa, la marea y el color del agua en 👉 marea.usiv.cl\n📲 Síguenos en IG y TikTok @mareausiv",
- "estado": "✅ Todo publicado en redes.\n✅ Reel: publicado a las 08:12\nhttps://www.instagram.com/reel/DgXRIaLxMv3/\n✅ Historia: publicado a las 08:12\n📘 Facebook: la página Marea lo comparte automáticamente desde Instagram, a la misma hora.\nReel/imagen de hoy: https://cfloresusiv.github.io/marea/reel-2026-11-30.mp4",
+ "estado": "⚠️ Hubo problemas con la publicación de hoy.\n✅ Reel: publicado a las 08:12\nhttps://www.instagram.com/reel/DgXRIaLxMv3/\n✅ Historia: publicado a las 08:12\n❌ Aviso de temporada: error (https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"Only photo or video can be accepted as media type.\",\"code\":9004,\"type)\n❌ Especie de la semana: error (https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"Only photo or video can be accepted as media type.\",\"code\":9004,\"type)\nReel/imagen de hoy: https://cfloresusiv.github.io/marea/reel-2026-11-30.mp4",
  "caption": "🏖️ Parte de hoy en Playa Ritoque: 76/100 👍 (excelente). La mejor ventana es de 20:00 a 22:00, con atardecer y viento suave.\n\n¿Quién va? 👇 Revisa tu playa en marea.usiv.cl (link en la bio)\n\n🎵 Música: “Local Forecast - Elevator”, Kevin MacLeod (incompetech.com) · CC BY 4.0\n\n#pesca #pescachile #playaritoque #partedepesca #pescadeorilla",
  "tiktokManual": {
   "video": "https://cfloresusiv.github.io/marea/reel-2026-11-30.mp4",
   "texto": "🏖️ Parte de hoy en Playa Ritoque: 76/100 👍 (excelente). La mejor ventana es de 20:00 a 22:00, con atardecer y viento suave.\n\n¿Quién va? 👇 Revisa tu playa en marea.usiv.cl (link en mi perfil)\n\n🎵 Música: “Local Forecast - Elevator”, Kevin MacLeod (incompetech.com) · CC BY 4.0\n\n#pesca #pescachile #playaritoque #partedepesca #pescadeorilla"
  },
  "correo": {
-  "asunto": "Marea · publicado 2026-11-30 a las 08:12 ✅",
-  "texto": "📅 Publicado hoy:\n08:12 · Instagram Reel ✅ https://www.instagram.com/reel/DgXRIaLxMv3/\n08:12 · Instagram Historia ✅\n📘 Facebook: la página Marea lo comparte automáticamente desde Instagram, a la misma hora.\n\n———\nCopia y pega en WhatsApp:\n\n🎣 *Parte de pesca de hoy · Marea*\n\n🏖️ Parte de hoy en Playa Ritoque: 76/100 👍 (excelente). La mejor ventana es de 20:00 a 22:00, con atardecer y viento suave.\n\n¿Quién va? 👇\nRevisa tu playa, la marea y el color del agua en 👉 marea.usiv.cl\n📲 Síguenos en IG y TikTok @mareausiv\n\n———\n📱 TIKTOK (a mano, 1 minuto):\n1. Abre este enlace en el celular y guarda el video (iPhone: Compartir → Guardar video · Android: ⋮ → Descargar): https://cfloresusiv.github.io/marea/reel-2026-11-30.mp4\n2. Abre TikTok → + → Subir → elige el video → Siguiente.\n3. Pega este texto en la descripción:\n\n🏖️ Parte de hoy en Playa Ritoque: 76/100 👍 (excelente). La mejor ventana es de 20:00 a 22:00, con atardecer y viento suave.\n\n¿Quién va? 👇 Revisa tu playa en marea.usiv.cl (link en mi perfil)\n\n🎵 Música: “Local Forecast - Elevator”, Kevin MacLeod (incompetech.com) · CC BY 4.0\n\n#pesca #pescachile #playaritoque #partedepesca #pescadeorilla\n\n4. Toca Publicar. Mejor hora en TikTok: 12:00–14:00 o 19:00–21:00."
+  "asunto": "Marea · publicación del 2026-11-30 ⚠️ (publicar a mano)",
+  "texto": "📅 Publicado hoy:\n08:12 · Instagram Reel ✅ https://www.instagram.com/reel/DgXRIaLxMv3/\n08:12 · Instagram Historia ✅\nInstagram Aviso de temporada ❌ https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"Only photo or video can be accepted as media type.\",\"code\":9004,\"type\":\"OAuthException\",\"\nInstagram Especie de la semana ❌ https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"Only photo or video can be accepted as media type.\",\"code\":9004,\"type\":\"OAuthException\",\"\n\nQué hacer: si dice 190, el token de Meta venció (generar uno nuevo y actualizar IG_ACCESS_TOKEN en GitHub). Si dice \"API access blocked\", revisar alertas en developers.facebook.com → Marea USIV. Para publicar a mano usa el reel y el texto de abajo.\n\n———\nCopia y pega en WhatsApp:\n\n🎣 *Parte de pesca de hoy · Marea*\n\n🏖️ Parte de hoy en Playa Ritoque: 76/100 👍 (excelente). La mejor ventana es de 20:00 a 22:00, con atardecer y viento suave.\n\n¿Quién va? 👇\nRevisa tu playa, la marea y el color del agua en 👉 marea.usiv.cl\n📲 Síguenos en IG y TikTok @mareausiv\n\n———\n📱 TIKTOK (a mano, 1 minuto):\n1. Abre este enlace en el celular y guarda el video (iPhone: Compartir → Guardar video · Android: ⋮ → Descargar): https://cfloresusiv.github.io/marea/reel-2026-11-30.mp4\n2. Abre TikTok → + → Subir → elige el video → Siguiente.\n3. Pega este texto en la descripción:\n\n🏖️ Parte de hoy en Playa Ritoque: 76/100 👍 (excelente). La mejor ventana es de 20:00 a 22:00, con atardecer y viento suave.\n\n¿Quién va? 👇 Revisa tu playa en marea.usiv.cl (link en mi perfil)\n\n🎵 Música: “Local Forecast - Elevator”, Kevin MacLeod (incompetech.com) · CC BY 4.0\n\n#pesca #pescachile #playaritoque #partedepesca #pescadeorilla\n\n4. Toca Publicar. Mejor hora en TikTok: 12:00–14:00 o 19:00–21:00.\n\n———\nTexto del reel para publicar a mano:\n\n🏖️ Parte de hoy en Playa Ritoque: 76/100 👍 (excelente). La mejor ventana es de 20:00 a 22:00, con atardecer y viento suave.\n\n¿Quién va? 👇 Revisa tu playa en marea.usiv.cl (link en la bio)\n\n🎵 Música: “Local Forecast - Elevator”, Kevin MacLeod (incompetech.com) · CC BY 4.0\n\n#pesca #pescachile #playaritoque #partedepesca #pescadeorilla"
  }
 }
