@@ -52,9 +52,12 @@ const cfg = {
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 // Publicación extra (botón "Run workflow" → extra): sale SOLO ese contenido, sin repetir el parte del día.
-//   tip | especie | normativa | tutorial   (vacío o "no" = publicación normal)
+//   tip | especie | normativa | tutorial | desafio   (vacío o "no" = publicación normal)
 const EXTRA = (process.env.EXTRA || '').trim().toLowerCase().replace(/^no$/, '');
-if (EXTRA && !['tip', 'especie', 'normativa', 'tutorial'].includes(EXTRA)) throw new Error(`EXTRA desconocido: ${EXTRA} (usa tip, especie, normativa o tutorial)`);
+if (EXTRA && !['tip', 'especie', 'normativa', 'tutorial', 'desafio'].includes(EXTRA)) throw new Error(`EXTRA desconocido: ${EXTRA} (usa tip, especie, normativa, tutorial o desafio)`);
+if (EXTRA === 'desafio' && !process.env.TUTORIAL) process.env.TUTORIAL = 'desafio'; // reel de promoción del Desafío Marea
+// Lanzamiento del Desafío Marea: ese día el robot publica además el reel de promoción, junto al parte.
+const DESAFIO_LANZAMIENTO = process.env.DESAFIO_LANZAMIENTO ?? '2026-12-02';
 if (EXTRA) cfg.historias = false; // la historia del día ya salió con el parte
 
 // ---------- resultado del día (para el aviso por correo / WhatsApp) ----------
@@ -532,7 +535,12 @@ async function generar(hoy, dia, outDir) {
       cfg.tipDays = EXTRA === 'tip' ? [dia] : [];
       cfg.especieDays = EXTRA === 'especie' ? [dia] : [];
       cfg.normativaDays = EXTRA === 'normativa' ? [dia] : [];
-      cfg.tutorialDays = EXTRA === 'tutorial' ? [dia] : [];
+      cfg.tutorialDays = EXTRA === 'tutorial' || EXTRA === 'desafio' ? [dia] : [];
+    }
+    if (!EXTRA && hoy === DESAFIO_LANZAMIENTO) {
+      log('Lanzamiento del Desafío Marea: va también su reel de promoción');
+      process.env.TUTORIAL = 'desafio';
+      cfg.tutorialDays = [dia];
     }
     if (!EXTRA && (cfg.formato === 'imagen' || cfg.formato === 'ambos')) {
       const f = `parte-${hoy}.jpg`;
