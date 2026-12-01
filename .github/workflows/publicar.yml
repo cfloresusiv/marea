@@ -70,6 +70,11 @@ jobs:
           if [ "${{ github.event_name }}" = "schedule" ] && curl -sf "$PUBLIC_URL/resultado-$HOY.json?t=$(date +%s)" | grep -q '"ok": true'; then
             echo "Ya se publicó hoy: nada que hacer."; echo "listo=true" >> "$GITHUB_OUTPUT"
           fi
+          # GitHub a veces atrasa los cron muchas horas: una corrida programada fuera de 06:00–12:00 (Chile) no publica.
+          H=$(date +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "$H" -lt 6 ] || [ "$H" -ge 12 ]; }; then
+            echo "Corrida programada atrasada ($(date +%H:%M)): fuera de la ventana de publicación, no publica."; echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
       - if: steps.ya.outputs.listo != 'true'
         uses: actions/checkout@v4
 

@@ -660,7 +660,7 @@ async function contenidoEspecies(browser, hoy, dia, outDir) {
   return out;
 }
 
-const tipoPost = (post) => (/^tutorial-/.test(post.archivo) ? (post.reel ? 'Reel tutorial' : 'Tutorial') : post.reel ? 'Reel' : /^tip-/.test(post.archivo) ? 'Tip' : /^especie-/.test(post.archivo) ? 'Especie de la semana' : /^normativa-/.test(post.archivo) ? 'Pesca responsable' : /^aviso-/.test(post.archivo) ? 'Aviso de temporada' : /^tutorial-/.test(post.archivo) ? (post.reel ? 'Reel tutorial' : 'Tutorial') : 'Post');
+const tipoPost = (post) => (/^tutorial-/.test(post.archivo) ? (post.reel ? 'Reel tutorial' : 'Tutorial') : /^tip-/.test(post.archivo) ? 'Tip' : post.reel ? 'Reel' : /^tip-/.test(post.archivo) ? 'Tip' : /^especie-/.test(post.archivo) ? 'Especie de la semana' : /^normativa-/.test(post.archivo) ? 'Pesca responsable' : /^aviso-/.test(post.archivo) ? 'Aviso de temporada' : /^tutorial-/.test(post.archivo) ? (post.reel ? 'Reel tutorial' : 'Tutorial') : 'Post');
 export async function publicar(hoy, outDir, posts) {
   // Lo enviado hoy a TikTok (TikTok no deja consultarlo): se lee del resultado ya publicado.
   const enviadosTikTok = new Set();
