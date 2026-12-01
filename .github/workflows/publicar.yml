@@ -70,10 +70,11 @@ jobs:
           HOY=$(date +%F)
           if [ "${{ github.event_name }}" = "schedule" ] && curl -sf "$PUBLIC_URL/resultado-$HOY.json?t=$(date +%s)" | grep -q '"ok": true'; then
             echo "Ya se publicó hoy: nada que hacer."; echo "listo=true" >> "$GITHUB_OUTPUT"
-          # GitHub a veces entrega los cron con horas de atraso: un respaldo que llega después
-          # del mediodía no publica el "parte de hoy" en la tarde o la noche.
-          elif [ "${{ github.event_name }}" = "schedule" ] && [ "$(date +%-H)" -ge 12 ]; then
-            echo "Cron atrasado ($(date +%H:%M) en Chile): no publico fuera de la mañana."; echo "listo=true" >> "$GITHUB_OUTPUT"
+          fi
+          # GitHub a veces atrasa los cron muchas horas: una corrida programada fuera de 06:00–12:00 (Chile) no publica.
+          H=$(date +%H)
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ "$H" -lt 6 ] || [ "$H" -ge 12 ]; }; then
+            echo "Corrida programada atrasada ($(date +%H:%M)): fuera de la ventana de publicación, no publica."; echo "listo=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Aviso de inicio (correo con la hora estimada de publicación)
