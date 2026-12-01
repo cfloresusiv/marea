@@ -1,0 +1,12 @@
+{
+  // marea-reloj: dispara la publicación diaria a las 07:00 de Chile (ver index.js).
+  // Publicar:  npx wrangler deploy   ·   Token:  npx wrangler secret put GH_TOKEN
+  "name": "marea-reloj",
+  "main": "index.js",
+  "compatibility_date": "2026-11-01",
+  // 10:00/10:30 UTC = 07:00/07:30 en Chile en verano (UTC-3); 11:00/11:30 UTC = 07:00/07:30 en invierno (UTC-4).
+  "triggers": { "crons": ["0,30 10,11 * * *"] }, // un solo cron (el plan gratis permite 5 por cuenta)
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true }
+}

@@ -13,6 +13,17 @@ Cada mañana este script:
 
 Si el parte viene incompleto, **no publica**. Así nunca se muestra un dato inventado.
 
+## Horario confiable: `marea-reloj` (Cloudflare)
+
+Los cron de GitHub Actions **no son puntuales**: el 30-11-2026 llegaron con unas 13 horas de atraso. Por eso la publicación la dispara el Worker **`marea-reloj`** (carpeta `reloj/`), con el reloj de Cloudflare:
+
+- **07:00 de Chile:** pide a GitHub ejecutar *Parte diario Marea*.
+- **07:30:** si `resultado-HOY.json` todavía no dice `"ok": true`, lo pide de nuevo (no duplica: el robot revisa lo ya publicado).
+- Apenas arranca, el robot manda un **correo de aviso** con la hora estimada de publicación (unos 8 minutos después). Al terminar llega el correo de siempre con los enlaces.
+- Los cron de GitHub (07:40, 08:25 y 09:05) quedan **de respaldo**. Si GitHub los entrega fuera de 06:00–12:00 (Chile), no publican: así nunca sale el parte de la mañana en la noche.
+
+Configuración (una vez): crea un token en GitHub → Settings → Developer settings → Fine-grained tokens, solo para el repo `cfloresusiv/marea`, con el permiso **Actions: Read and write**. Guárdalo en Cloudflare → Workers → `marea-reloj` → Settings → Variables and Secrets → **Add → Secret**, con el nombre `GH_TOKEN`. Comprueba en https://marea-reloj.cflores-ing.workers.dev que diga `"tokenConfigurado": true`.
+
 ## Calendario automático de contenido
 
 Todo sale de datos reales de marea.usiv.cl: parte del día, fichas de especies y normativa oficial que muestra la app.

@@ -629,9 +629,13 @@ async function contenidoEspecies(browser, hoy, dia, outDir) {
   const out = [];
   const lista = await esp.leerEspecies(browser, cfg.mareaUrl);
   log('Especies:', lista.map((e) => `${e.nombre}${e.estado ? ' (' + e.estado + ')' : ''}`).join(', '));
-  // 1) avisos: especies en veda cuya temporada abre mañana u hoy
-  for (const e of lista.filter((x) => /veda/i.test(x.estado))) {
-    const f = await esp.leerFicha(browser, cfg.mareaUrl, e.nombre);
+  // 1) avisos: veda que empieza mañana, temporada que abre mañana u hoy.
+  // Se revisan TODAS las especies: el día que abre la temporada la especie ya no aparece "En veda",
+  // y el día antes de una veda todavía no lo está.
+  for (const e of lista) {
+    let f;
+    try { f = await esp.leerFicha(browser, cfg.mareaUrl, e.nombre); }
+    catch (err) { log(`AVISO: no pude leer la ficha de ${e.nombre}:`, err.message); continue; }
     const a = esp.avisoTemporada(f, hoy);
     if (a) {
       const arch = `aviso-${f.nombre.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}-${hoy}.jpg`;
