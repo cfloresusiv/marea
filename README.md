@@ -30,7 +30,7 @@ Todo sale de datos reales de marea.usiv.cl: parte del día, fichas de especies y
 
 | Día | Contenido |
 |---|---|
-| Todos los días, 07:40 | 🎬 **Reel + Historia** con el parte de pesca del día |
+| Todos los días, 07:40 | 🎬 **Reel + Historia** con el parte de pesca del día. La playa **rota cada día** por las 30 de Marea, saltando por la costa (norte, centro y sur). `PLAYA=<id>` fija una; `PLAYA=no` vuelve a la playa por defecto |
 | Lunes | 🐟 **Especie de la semana**: ficha con descripción, consejo de pescador local, condiciones ideales y dónde pescarla. Rota entre las especies en temporada |
 | Martes, jueves y sábado | 💡 **Tip de pescador** del día: espuma, color del agua, señuelos |
 | Miércoles | ⚖️ **Pesca responsable**: talla mínima y límites de captura de la especie de la semana, con su fuente oficial |

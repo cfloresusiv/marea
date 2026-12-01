@@ -136,9 +136,40 @@ else if (cfg.igToken.startsWith('IG')) cfg.igBase = 'https://graph.instagram.com
 if (cfg.igToken) log(`Token: tipo ${cfg.igToken.startsWith('EAA') ? 'Facebook (EAA)' : cfg.igToken.startsWith('IG') ? 'Instagram (IG)' : 'desconocido'}, ${cfg.igToken.length} caracteres, API ${cfg.igBase}`);
 
 // ---------- 1. leer el parte desde marea.usiv.cl ----------
-async function leerParte(browser) {
+// ---------- playa del día ----------
+// El parte rota por las playas de Marea (las del sitemap de marea.usiv.cl), saltando por la costa para que
+// dos días seguidos no salga la misma zona. PLAYA=<id> fija una; PLAYA=no deja la playa por defecto de la app.
+const SLUG_A_ID = { renaca: 'reñaca' }; // ids antiguos con ñ (la página usa el slug sin ñ)
+const mcd = (a, b) => (b ? mcd(b, a % b) : a);
+export function playaDelDia(ids, hoy) {
+  if (!ids.length) return null;
+  const n = ids.length;
+  let paso = 7;
+  while (mcd(paso, n) !== 1) paso++;
+  const dia = Math.floor(Date.parse(hoy) / 864e5);
+  return ids[(((dia * paso) % n) + n) % n];
+}
+async function urlDelParte(hoy) {
+  const fija = (process.env.PLAYA || '').trim();
+  if (fija.toLowerCase() === 'no') return cfg.mareaUrl;
+  let id = fija;
+  if (!id) {
+    try {
+      const xml = await fetch(new URL('/sitemap.xml', cfg.mareaUrl)).then((r) => (r.ok ? r.text() : ''));
+      const ids = [...xml.matchAll(/\/lugares\/([a-z0-9-]+)</g)].map((m) => SLUG_A_ID[m[1]] ?? m[1]);
+      id = playaDelDia(ids, hoy);
+    } catch (e) { log('AVISO: no pude leer la lista de playas, uso la de siempre:', e.message); }
+  }
+  if (!id) return cfg.mareaUrl;
+  const u = new URL(cfg.mareaUrl);
+  u.searchParams.set('spot', id);
+  log('Playa del día:', id);
+  return u.toString();
+}
+
+async function leerParte(browser, hoy) {
   const page = await browser.newPage({ viewport: { width: 430, height: 932 }, locale: 'es-CL', timezoneId: 'America/Santiago' });
-  await page.goto(cfg.mareaUrl, { waitUntil: 'networkidle', timeout: 60000 });
+  await page.goto(await urlDelParte(hoy), { waitUntil: 'networkidle', timeout: 60000 });
   const omitir = page.getByRole('button', { name: /omitir/i });
   if (await omitir.count()) await omitir.first().click().catch(() => {});
   await page.getByText('MEJOR MOMENTO', { exact: false }).first().waitFor({ timeout: 45000 });
@@ -526,7 +557,7 @@ async function publicadoHoyEnInstagram(hoy) {
 async function generar(hoy, dia, outDir) {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   try {
-    const p = await leerParte(browser);
+    const p = await leerParte(browser, hoy);
     log('Parte leído:', JSON.stringify(p));
     if (!p.indice || !p.horario) throw new Error('El parte vino incompleto; no publico para no mostrar datos erróneos.');
     const posts = [];
