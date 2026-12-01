@@ -5,8 +5,9 @@ name: Parte diario Marea
 
 on:
   schedule:
-    # GitHub usa hora UTC: 10:40 UTC = 07:40 en Chile con horario de verano (oct–abr).
-    # En invierno (abr–sep) sale a las 06:40. GitHub a veces atrasa los cron unos minutos.
+    # El disparo principal lo hace el Worker de Cloudflare "marea-reloj" a las 07:00 de Chile (reloj/).
+    # Estos cron de GitHub quedan solo de RESPALDO: GitHub puede atrasarlos horas o saltarlos.
+    # 10:40 UTC = 07:40 en Chile con horario de verano (oct–abr); en invierno, 06:40.
     - cron: '40 10 * * *'
     # Respaldos: GitHub a veces atrasa o se salta un cron. Si ya se publicó hoy, terminan al instante.
     - cron: '25 11 * * *'
@@ -69,7 +70,30 @@ jobs:
           HOY=$(date +%F)
           if [ "${{ github.event_name }}" = "schedule" ] && curl -sf "$PUBLIC_URL/resultado-$HOY.json?t=$(date +%s)" | grep -q '"ok": true'; then
             echo "Ya se publicó hoy: nada que hacer."; echo "listo=true" >> "$GITHUB_OUTPUT"
+          # GitHub a veces entrega los cron con horas de atraso: un respaldo que llega después
+          # del mediodía no publica el "parte de hoy" en la tarde o la noche.
+          elif [ "${{ github.event_name }}" = "schedule" ] && [ "$(date +%-H)" -ge 12 ]; then
+            echo "Cron atrasado ($(date +%H:%M) en Chile): no publico fuera de la mañana."; echo "listo=true" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Aviso de inicio (correo con la hora estimada de publicación)
+        if: steps.ya.outputs.listo != 'true' && env.EXTRA == 'no'
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          CORREO_AVISO: ${{ secrets.CORREO_AVISO }}
+          ORIGEN: ${{ github.event_name == 'schedule' && 'horario de respaldo de GitHub' || 'reloj de las 07:00 o ejecución manual' }}
+        run: |
+          [ -n "$GMAIL_USER" ] && [ -n "$GMAIL_APP_PASSWORD" ] || { echo "Aviso de inicio: faltan GMAIL_USER / GMAIL_APP_PASSWORD"; exit 0; }
+          export PARA="${CORREO_AVISO:-$GMAIL_USER}" AHORA="$(date +%H:%M)" ESTIMADA="$(date -d '+8 minutes' +%H:%M)" HOY="$(date +%F)"
+          node -e "
+            const e=process.env, b64=(x)=>Buffer.from(x,'utf8').toString('base64');
+            const asunto='Marea · hoy se publica cerca de las '+e.ESTIMADA;
+            const texto=['🕖 El robot empezó a preparar el parte de hoy a las '+e.AHORA+' ('+e.ORIGEN+').','','Se publicará en Instagram (y Facebook lo comparte solo) cerca de las '+e.ESTIMADA+'. Suele tardar entre 5 y 10 minutos.','','Cuando termine te llega otro correo con los enlaces. Si a las '+e.ESTIMADA+' más 20 minutos no te llegó, revisa GitHub → marea → Actions.'].join('\n');
+            const msg=['From: Marea <'+e.GMAIL_USER+'>','To: '+e.PARA,'Subject: =?UTF-8?B?'+b64(asunto)+'?=','MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',b64(texto).replace(/.{76}/g,'\$&\r\n')].join('\r\n');
+            require('fs').writeFileSync('/tmp/inicio.eml',msg);"
+          curl -sS --ssl-reqd --url 'smtps://smtp.gmail.com:465' --user "$GMAIL_USER:$GMAIL_APP_PASSWORD" \
+            --mail-from "$GMAIL_USER" --mail-rcpt "$PARA" --upload-file /tmp/inicio.eml && echo "Aviso de inicio enviado" || echo "No se pudo enviar el aviso de inicio (sigo publicando)"
       - if: steps.ya.outputs.listo != 'true'
         uses: actions/checkout@v4
 

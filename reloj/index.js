@@ -1,0 +1,66 @@
+/**
+ * marea-reloj · Worker de Cloudflare que dispara la publicación diaria a las 07:00 de Chile.
+ *
+ * Por qué: los cron de GitHub Actions no son puntuales (el 30-11-2026 llegaron con ~13 horas
+ * de atraso). Los cron de Cloudflare sí lo son. Este Worker le pide a GitHub que ejecute
+ * "Parte diario Marea" (publicar.yml) a la hora; los cron de GitHub quedan de respaldo.
+ *
+ * - 07:00 Chile: dispara la publicación.
+ * - 07:30 Chile: si resultado-HOY.json todavía no dice "ok": true, la dispara otra vez
+ *   (el robot no duplica: revisa en Instagram lo ya publicado).
+ * Chile cambia de horario, por eso hay cron en dos horas UTC y el código revisa la hora local.
+ *
+ * Secreto necesario: GH_TOKEN (token de GitHub con permiso "Actions: Read and write" solo
+ * sobre cfloresusiv/marea).  Configurar:  npx wrangler secret put GH_TOKEN  (en esta carpeta)
+ *
+ * GET /  → estado (sin datos sensibles).
+ */
+const REPO = 'cfloresusiv/marea';
+const WORKFLOW = 'publicar.yml';
+const RESULTADOS = 'https://cfloresusiv.github.io/marea';
+const TZ = 'America/Santiago';
+
+const parte = (d, opts) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, ...opts }).format(d);
+const horaChile = (d) => Number(parte(d, { hour: '2-digit', hourCycle: 'h23' }));
+const minutoChile = (d) => Number(parte(d, { minute: '2-digit' }));
+const fechaChile = (d) => parte(d, { year: 'numeric', month: '2-digit', day: '2-digit' }); // AAAA-MM-DD
+
+async function yaPublicado(fecha) {
+  try {
+    const r = await fetch(`${RESULTADOS}/resultado-${fecha}.json?t=${Date.now()}`, { cf: { cacheTtl: 0 } });
+    return r.ok && (await r.json()).ok === true;
+  } catch { return false; }
+}
+
+async function disparar(env) {
+  if (!env.GH_TOKEN) throw new Error('Falta el secreto GH_TOKEN');
+  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.GH_TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'marea-reloj', 'x-github-api-version': '2022-11-28' },
+    body: JSON.stringify({ ref: 'main', inputs: { extra: 'no' } }),
+  });
+  if (r.status !== 204) throw new Error(`GitHub respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
+}
+
+export default {
+  async scheduled(ev, env, ctx) {
+    const t = new Date(ev.scheduledTime);
+    if (horaChile(t) !== 7) return; // el otro cron UTC corresponde a la otra estación del año
+    const fecha = fechaChile(t);
+    const reintento = minutoChile(t) >= 30;
+    ctx.waitUntil((async () => {
+      if (reintento && (await yaPublicado(fecha))) return console.log(`reloj ${fecha}: ya publicado, no reintento`);
+      await disparar(env);
+      console.log(`reloj ${fecha}: publicación disparada${reintento ? ' (reintento 07:30)' : ''}`);
+    })());
+  },
+  async fetch(_req, env) {
+    const ahora = new Date();
+    return new Response(JSON.stringify({
+      servicio: 'marea-reloj',
+      tokenConfigurado: Boolean(env.GH_TOKEN),
+      horaChile: `${String(horaChile(ahora)).padStart(2, '0')}:${String(minutoChile(ahora)).padStart(2, '0')}`,
+      dispara: '07:00 (y reintento 07:30 si no se publicó) hora de Chile',
+    }, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+  },
+};
