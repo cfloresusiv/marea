@@ -18,7 +18,7 @@ on:
         description: 'Publicación extra (no repite el parte del día). "no" = publicación normal'
         type: choice
         default: 'no'
-        options: ['no', 'tip', 'especie', 'normativa', 'tutorial']
+        options: ['no', 'tip', 'especie', 'normativa', 'tutorial', 'desafio']
 
 permissions:
   contents: write

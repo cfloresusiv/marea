@@ -34,9 +34,10 @@ Todo sale de datos reales de marea.usiv.cl: parte del día, fichas de especies y
 | Lunes | 🐟 **Especie de la semana**: ficha con descripción, consejo de pescador local, condiciones ideales y dónde pescarla. Rota entre las especies en temporada |
 | Martes, jueves y sábado | 💡 **Tip de pescador** del día: espuma, color del agua, señuelos |
 | Miércoles | ⚖️ **Pesca responsable**: talla mínima y límites de captura de la especie de la semana, con su fuente oficial |
+| 2 de diciembre de 2026 (lanzamiento) | 🏆 **Desafío Marea**: reel de promoción del juego diario (`DESAFIO_LANZAMIENTO`; vacío para desactivar). Después entra en la rotación de "Cómo usar Marea" |
 | Automático | ⏰ **Aviso de temporada**: el día antes y el día en que termina una veda, por ejemplo "Mañana parte la temporada de Corvina" |
 
-**Publicación extra a mano:** en GitHub → marea → Actions → *Parte diario Marea* → **Run workflow**, elige en *extra* `tip`, `especie`, `normativa` o `tutorial`. Sale solo ese contenido como reel con voz (sin repetir el parte ni la historia del día). El tutorial extra es el siguiente al que tocaba hoy.
+**Publicación extra a mano:** en GitHub → marea → Actions → *Parte diario Marea* → **Run workflow**, elige en *extra* `tip`, `especie`, `normativa`, `tutorial` o `desafio` (promoción del Desafío Marea). Sale solo ese contenido como reel con voz (sin repetir el parte ni la historia del día). El tutorial extra es el siguiente al que tocaba hoy.
 
 Se configura en `.env` o en las variables del repositorio: `TIP_DAYS`, `ESPECIE_DIAS`, `NORMATIVA_DIAS` (0 = domingo … 6 = sábado).
 Si falla la lectura de especies, el parte del día igual se publica.
@@ -186,7 +187,7 @@ Cada reel sale con **voz en off** y **música de fondo**, y la música baja sola
 
 - **Voz:** narración **continua y natural** con voces neuronales de Microsoft con **acento chileno**. Por defecto es `es-CL-CatalinaNeural` (mujer); para usar a Lorenzo (hombre), crea la variable `VOZ_NEURAL=es-CL-LorenzoNeural`. `VOZ_RITMO` ajusta la velocidad; por defecto es `+6%`.
   - **Recomendado:** la vía oficial de Microsoft, con **Azure Speech**, que es gratis hasta 500 mil caracteres al mes, mucho más de lo que usa Marea. En portal.azure.com, crea un recurso *Speech* con el plan *Free F0*, idealmente en la región *Brazil South*. Copia la *Key 1* al secreto `AZURE_SPEECH_KEY`. Si usaste otra región, créala como variable `AZURE_SPEECH_REGION`.
-  - Sin Azure, el robot usa el servicio de lectura en voz alta de Edge, que tiene las mismas voces pero no es una API oficial. Si un día falla, usa Piper, una voz local más robótica, como respaldo.
+  - **Solo gratis:** el robot usa primero el servicio de lectura en voz alta de Edge (gratis, sin cuenta, mismas voces). Azure queda solo de respaldo y **debe ser plan Free F0**: con F0, al pasar el límite Azure rechaza la petición y nunca cobra. Además, `AZURE_MAX_CARACTERES` (1500 por defecto) impide enviar textos anómalos. Si todo falla, usa Piper, una voz local más robótica.
 - **Guion:** sale de los datos reales del día, por ejemplo *"¿Sale pesca hoy? ¡Sí, y buena! Playa Ritoque: 76 de cien, excelente. Mejor hora: de las ocho a las diez de la noche."* Las horas se leen en palabras.
 - **Música:** temas de Kevin MacLeod ([incompetech.com](https://incompetech.com)), con licencia CC BY 4.0. Cambia de tema cada día y el crédito se agrega solo al texto del post. Con `MUSICA=no` se desactiva.
 - **Tips y tutoriales:** salen como **reel**, con la imagen sobre un fondo desenfocado, un zoom lento, voz y música. Con `FORMATO_POSTS=imagen` vuelven a ser fotos.

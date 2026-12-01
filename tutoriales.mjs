@@ -9,6 +9,12 @@ const HASH = '#comousarmarea #pescachile #pescadeorilla #surfcasting #mareausiv'
 /** Rotan: uno por publicación (viernes y domingo por defecto). */
 export const TUTORIALES = [
   {
+    id: 'desafio', tab: 'Desafío', promo: true,
+    titulo: 'Desafío Marea: ¿armas la salida perfecta?',
+    pasos: ['Abre marea.usiv.cl y toca 🏆 Desafío.', 'Elige especie, hora y carnada con el pronóstico real de hoy.', 'Pesca con responsabilidad, suma puntos y comparte: ¿me ganas?'],
+    texto: 'Nuevo en Marea: un desafío de pesca cada día, el mismo para todos. Con el mar real de hoy, la normativa oficial y 4 decisiones. ¿Cuántos puntos sacas? 🏆',
+  },
+  {
     id: 'mejor-hora', tab: 'Hoy',
     titulo: '¿A qué hora conviene pescar hoy?',
     pasos: ['Elige tu playa arriba, bajo “Pesca de hoy”.', 'Mira el índice de 0 a 100 y el MEJOR MOMENTO.', 'Baja al gráfico para ver cada hora del día.'],
@@ -123,7 +129,7 @@ export function htmlTutorial(t, capturaDataUrl, PEZ) {
   .foot{position:absolute;left:64px;right:64px;bottom:56px;display:flex;justify-content:space-between;align-items:center;font-size:32px;font-weight:700}
   .url{background:#fff;color:#0a5fd6;border-radius:99px;padding:14px 30px}
   </style></head><body>
-  <div class="tag">${PEZ(54)} MAREA <span>CÓMO USAR</span></div>
+  <div class="tag">${PEZ(54)} MAREA <span>${t.promo ? "NUEVO · JUEGA GRATIS" : "CÓMO USAR"}</span></div>
   <h1>${esc(t.titulo)}</h1>
   <ol>${t.pasos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
   <div class="phone"><div class="screen"><img src="${capturaDataUrl}"></div><div class="island"></div></div>
@@ -132,6 +138,20 @@ export function htmlTutorial(t, capturaDataUrl, PEZ) {
 }
 
 export function textoTutorial(t, conLink) {
+  if (t.promo) {
+    return [
+      `🏆 ${t.titulo}`,
+      '',
+      t.texto,
+      '',
+      ...t.pasos.map((p, i) => `${i + 1}️⃣ ${p}`),
+      '',
+      conLink ? 'Juega gratis 👉 https://marea.usiv.cl/#desafio' : 'Juega gratis en marea.usiv.cl (link en la bio) 👆',
+      'Comenta tu puntaje 👇',
+      '',
+      '#desafiomarea #pescachile #pescadeorilla #surfcasting #mareausiv',
+    ].join('\n');
+  }
   return [
     `📲 Cómo usar Marea: ${t.titulo}`,
     '',

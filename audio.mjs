@@ -80,8 +80,11 @@ const dur = (f) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries
 /**
  * Narración continua y natural (una sola toma, no frases sueltas) con voces neuronales de Microsoft
  * con acento chileno: es-CL-CatalinaNeural (mujer) o es-CL-LorenzoNeural (hombre).
- *  1) Azure Speech oficial si existen AZURE_SPEECH_KEY y AZURE_SPEECH_REGION (nivel gratis: 500 mil caracteres/mes).
- *  2) Si no, edge-tts (mismo motor, servicio de lectura de Edge).
+ * Solo opciones gratis, en este orden:
+ *  1) edge-tts (servicio de lectura en voz alta de Edge): gratis y sin cuenta, nunca cobra.
+ *  2) Si falla, Azure Speech, solo si existen AZURE_SPEECH_KEY y AZURE_SPEECH_REGION. Debe ser un recurso
+ *     con plan Free F0 (500 mil caracteres/mes): al llegar al límite Azure responde 429 y no cobra.
+ *     AZURE_MAX_CARACTERES (por defecto 1500) corta cualquier texto anómalo antes de enviarlo.
  *  3) Si ambos fallan, Piper (local) frase a frase.
  */
 export const VOZ_NEURAL = () => process.env.VOZ_NEURAL || 'es-CL-CatalinaNeural';
@@ -90,6 +93,8 @@ const escapeXml = (t) => t.replace(/[<>&'"]/g, (c) => ({ '<': '&lt;', '>': '&gt;
 async function azure(texto, archivo) {
   const key = process.env.AZURE_SPEECH_KEY, region = process.env.AZURE_SPEECH_REGION;
   if (!key || !region) return false;
+  const max = Number(process.env.AZURE_MAX_CARACTERES || 1500);
+  if (texto.length > max) throw new Error(`texto de ${texto.length} caracteres supera AZURE_MAX_CARACTERES (${max}); no se envía`);
   const rate = process.env.VOZ_RITMO || '+6%';
   const ssml = `<speak version="1.0" xml:lang="es-CL"><voice name="${VOZ_NEURAL()}"><prosody rate="${rate}">${escapeXml(texto)}</prosody></voice></speak>`;
   const r = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
@@ -116,7 +121,7 @@ export async function narrar(guion, dir, log = console.log) {
   if ((process.env.VOZ_MOTOR || 'neural') !== 'neural') return null;
   const texto = guion.map((g) => hablar(g.texto)).join(' ');
   const archivo = path.join(dir, 'narracion.mp3');
-  for (const [nombre, fn] of [['Azure', azure], ['edge-tts', edge]]) {
+  for (const [nombre, fn] of [['edge-tts', edge], ['Azure', azure]]) {
     try {
       if (await fn(texto, archivo)) { log(`Voz ${VOZ_NEURAL()} (${nombre})`); return [{ t: guion[0]?.t ?? 0.2, texto, archivo, dur: dur(archivo) }]; }
     } catch (e) { log(`Voz ${nombre} no disponible:`, e.message.slice(0, 160)); }
