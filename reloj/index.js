@@ -54,7 +54,20 @@ export default {
       console.log(`reloj ${fecha}: publicación disparada${reintento ? ' (reintento 07:30)' : ''}`);
     })());
   },
-  async fetch(_req, env) {
+  async fetch(req, env) {
+    // Diagnóstico sin efectos: ?probar=1 consulta el flujo en GitHub con el token (solo lectura).
+    if (new URL(req.url).searchParams.has('probar')) {
+      let estado = 'sin token';
+      if (env.GH_TOKEN) {
+        const h = { authorization: `Bearer ${env.GH_TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'marea-reloj', 'x-github-api-version': '2022-11-28' };
+        const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}`, { headers: h });
+        estado = r.status === 200 ? 'token válido (GitHub 200)' : `GitHub respondió ${r.status}: ${(await r.text()).slice(0, 200)}`;
+        // Permiso de escritura sin efectos: despacho a una rama inexistente → 422 si puede escribir, 403 si no.
+        const w = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, { method: 'POST', headers: h, body: JSON.stringify({ ref: 'rama-que-no-existe-diagnostico' }) });
+        estado += ` · permiso para lanzar: ${w.status === 422 ? 'sí' : `NO (GitHub ${w.status}: ${(await w.text()).slice(0, 160)})`}`;
+      }
+      return new Response(JSON.stringify({ servicio: 'marea-reloj', token: estado }, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+    }
     const ahora = new Date();
     return new Response(JSON.stringify({
       servicio: 'marea-reloj',
