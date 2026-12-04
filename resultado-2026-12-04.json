@@ -1,0 +1,32 @@
+{
+ "fecha": "2026-12-04",
+ "ok": false,
+ "error": null,
+ "resultados": [
+  {
+   "hora": "07:57",
+   "tipo": "Reel",
+   "archivo": "reel-2026-12-04.mp4",
+   "estado": "error",
+   "error": "https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"User access is restricted\",\"code\":25,\"type\":\"OAuthException\",\"error_subcode\":2207050,\"is_transient\":false,\"error_user_msg\":\"La cuenta de Instagram está restringida.\",\"error_user_title\":\"El usuario está restringido\",\"fbtrace_id\":\"A9vGPFCN1wnV1cNpUdbQT6p\"}"
+  },
+  {
+   "hora": "07:57",
+   "tipo": "Reel tutorial",
+   "archivo": "tutorial-desafio-2026-12-04.mp4",
+   "estado": "error",
+   "error": "https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"User access is restricted\",\"code\":25,\"type\":\"OAuthException\",\"error_subcode\":2207050,\"is_transient\":false,\"error_user_msg\":\"La cuenta de Instagram está restringida.\",\"error_user_title\":\"El usuario está restringido\",\"fbtrace_id\":\"AdTsGSClUA8Dwb5f9zeqzH8\"}"
+  }
+ ],
+ "wsp": "🎣 *Parte de pesca de hoy · Marea*\n\n🏖️ Parte de hoy en Playa El Faro: 78/100 👍 (excelente). La mejor ventana es de 21:00 a 23:00, con atardecer y marea bajando.\n\n¿Quién va? 👇\nRevisa tu playa, la marea y el color del agua en 👉 marea.usiv.cl\n📲 Síguenos en IG y TikTok @mareausiv",
+ "estado": "⚠️ Hubo problemas con la publicación de hoy.\n❌ Reel: error (https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"User access is restricted\",\"code\":25,\"type\":\"OAuthException\",\"error_s)\n❌ Reel tutorial: error (https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"User access is restricted\",\"code\":25,\"type\":\"OAuthException\",\"error_s)\nReel/imagen de hoy: https://cfloresusiv.github.io/marea/reel-2026-12-04.mp4",
+ "caption": "🏖️ Parte de hoy en Playa El Faro: 78/100 👍 (excelente). La mejor ventana es de 21:00 a 23:00, con atardecer y marea bajando.\n\n¿Quién va? 👇 Revisa tu playa en marea.usiv.cl (link en la bio)\n\n🎵 Música: “Bossa Antigua”, Kevin MacLeod (incompetech.com) · CC BY 4.0\n\n#pesca #pescachile #playaelfaro #partedepesca #pescadeorilla",
+ "tiktokManual": {
+  "video": "https://cfloresusiv.github.io/marea/reel-2026-12-04.mp4",
+  "texto": "🏖️ Parte de hoy en Playa El Faro: 78/100 👍 (excelente). La mejor ventana es de 21:00 a 23:00, con atardecer y marea bajando.\n\n¿Quién va? 👇 Revisa tu playa en marea.usiv.cl (link en mi perfil)\n\n🎵 Música: “Bossa Antigua”, Kevin MacLeod (incompetech.com) · CC BY 4.0\n\n#pesca #pescachile #playaelfaro #partedepesca #pescadeorilla"
+ },
+ "correo": {
+  "asunto": "Marea · publicación del 2026-12-04 ⚠️ (publicar a mano)",
+  "texto": "📅 Publicado hoy:\nInstagram Reel ❌ https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"User access is restricted\",\"code\":25,\"type\":\"OAuthException\",\"error_subcode\":2207050,\"is_\nInstagram Reel tutorial ❌ https://graph.facebook.com/v21.0/17841475167456968/media → {\"message\":\"User access is restricted\",\"code\":25,\"type\":\"OAuthException\",\"error_subcode\":2207050,\"is_\n\nQué hacer: si dice 190, el token de Meta venció (generar uno nuevo y actualizar IG_ACCESS_TOKEN en GitHub). Si dice \"API access blocked\", revisar alertas en developers.facebook.com → Marea USIV. Para publicar a mano usa el reel y el texto de abajo.\n\n———\nCopia y pega en WhatsApp:\n\n🎣 *Parte de pesca de hoy · Marea*\n\n🏖️ Parte de hoy en Playa El Faro: 78/100 👍 (excelente). La mejor ventana es de 21:00 a 23:00, con atardecer y marea bajando.\n\n¿Quién va? 👇\nRevisa tu playa, la marea y el color del agua en 👉 marea.usiv.cl\n📲 Síguenos en IG y TikTok @mareausiv\n\n———\n📱 TIKTOK (a mano, 1 minuto):\n1. Abre este enlace en el celular y guarda el video (iPhone: Compartir → Guardar video · Android: ⋮ → Descargar): https://cfloresusiv.github.io/marea/reel-2026-12-04.mp4\n2. Abre TikTok → + → Subir → elige el video → Siguiente.\n3. Pega este texto en la descripción:\n\n🏖️ Parte de hoy en Playa El Faro: 78/100 👍 (excelente). La mejor ventana es de 21:00 a 23:00, con atardecer y marea bajando.\n\n¿Quién va? 👇 Revisa tu playa en marea.usiv.cl (link en mi perfil)\n\n🎵 Música: “Bossa Antigua”, Kevin MacLeod (incompetech.com) · CC BY 4.0\n\n#pesca #pescachile #playaelfaro #partedepesca #pescadeorilla\n\n4. Toca Publicar. Mejor hora en TikTok: 12:00–14:00 o 19:00–21:00.\n\n———\nTexto del reel para publicar a mano:\n\n🏖️ Parte de hoy en Playa El Faro: 78/100 👍 (excelente). La mejor ventana es de 21:00 a 23:00, con atardecer y marea bajando.\n\n¿Quién va? 👇 Revisa tu playa en marea.usiv.cl (link en la bio)\n\n🎵 Música: “Bossa Antigua”, Kevin MacLeod (incompetech.com) · CC BY 4.0\n\n#pesca #pescachile #playaelfaro #partedepesca #pescadeorilla"
+ }
+}
