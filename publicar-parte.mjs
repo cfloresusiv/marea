@@ -610,6 +610,17 @@ async function generar(hoy, dia, outDir) {
       catch (e) { log('AVISO: no pude generar el tutorial (el parte sí sale):', e.message); }
     }
 
+    // Cuidado de la cuenta: Instagram restringe cuentas nuevas con mucha actividad automática.
+    // Por día: el parte (reel + historia) y como máximo MAX_EXTRAS publicaciones más, por prioridad.
+    if (!EXTRA) {
+      const max = Number(process.env.MAX_EXTRAS ?? 1);
+      const prioridad = ['aviso-', 'tutorial-', 'tip-', 'especie-', 'normativa-'];
+      const rango = (x) => { const i = prioridad.findIndex((pre) => x.archivo.startsWith(pre)); return i < 0 ? 99 : i; };
+      const [principal, ...resto] = posts;
+      const elegidos = resto.sort((a, b) => rango(a) - rango(b)).slice(0, max);
+      if (resto.length > elegidos.length) log(`Límite diario: publico ${elegidos.length} extra(s); quedan para otro día: ${resto.filter((x) => !elegidos.includes(x)).map((x) => x.archivo).join(', ')}`);
+      posts.splice(0, posts.length, ...(principal ? [principal] : []), ...elegidos);
+    }
     if (EXTRA && !posts.length) throw new Error(`No hubo contenido "${EXTRA}" para hoy (por ejemplo, ninguna especie en temporada o sin normativa). Prueba con otro.`);
     for (const post of posts) {
       fs.writeFileSync(path.join(outDir, post.archivo.replace(/\.(jpg|mp4)$/, '.txt')), `INSTAGRAM / TIKTOK:\n${post.ig}\n\nFACEBOOK:\n${post.fb}\n`);
@@ -714,7 +725,12 @@ export async function publicar(hoy, outDir, posts) {
   if (!cfg.igToken || !cfg.igUserId || !cfg.publicUrl) throw new Error('Faltan IG_ACCESS_TOKEN, IG_USER_ID o PUBLIC_URL');
   const espera = Number(process.env.ESPERA_MAX_SEG || 0);
   if (espera > 0) { const s = Math.floor(Math.random() * espera); log(`Espera aleatoria de ${s} s (evita choques entre instalaciones)`); await new Promise((r) => setTimeout(r, s * 1000)); }
+  const pausa = Number(process.env.ESPERA_ENTRE_POSTS ?? 180); // segundos entre publicaciones (ritmo humano)
+  let publicoAlgo = false;
+  let restringida = false;
   for (const post of posts) {
+    if (restringida) { resultados.push({ tipo: tipoPost(post), archivo: post.archivo, estado: 'error', error: 'No se intentó: Instagram tiene la cuenta restringida.' }); continue; }
+    if (publicoAlgo && pausa > 0) { log(`Pausa de ${pausa} s antes de la siguiente publicación`); await new Promise((r) => setTimeout(r, pausa * 1000)); }
     const ya = await publicadoHoyEnInstagram(hoy); // se revisa justo antes de cada publicación
     const url = `${cfg.publicUrl}/${post.archivo}`;
     if (ya.captions.includes(huella(post.ig)) && !args.has('--forzar')) {
@@ -725,10 +741,15 @@ export async function publicar(hoy, outDir, posts) {
       try {
         const id = await (post.reel ? publicarReelInstagram(url, post.ig) : publicarInstagram(url, post.ig));
         log('Instagram publicado:', id);
+        publicoAlgo = true;
         resultados.push({ tipo: tipoPost(post), archivo: post.archivo, estado: 'publicado', id, link: await enlace(id) });
       } catch (e) {
         log('ERROR Instagram:', e.message); process.exitCode = 1;
-        resultados.push({ tipo: tipoPost(post), archivo: post.archivo, estado: 'error', error: e.message });
+        // Cuenta restringida (código 25 / 2207050): no insistir hoy, para no agravarlo.
+        if (/"code":25\b|2207050|restringid|restricted/i.test(e.message)) {
+          restringida = true;
+          resultados.push({ tipo: tipoPost(post), archivo: post.archivo, estado: 'error', error: 'Instagram restringió la cuenta. Abre Instagram en el celular (cuenta mareausiv), completa la verificación que pida y revisa Perfil → ☰ → Estado de la cuenta. El robot no insiste hoy.' });
+        } else resultados.push({ tipo: tipoPost(post), archivo: post.archivo, estado: 'error', error: e.message });
         continue;
       }
       if (cfg.fbToken && cfg.fbPageId) {
