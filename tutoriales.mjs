@@ -9,9 +9,9 @@ const HASH = '#comousarmarea #pescachile #pescadeorilla #surfcasting #mareausiv'
 /** Rotan: uno por publicación (viernes y domingo por defecto). */
 export const TUTORIALES = [
   {
-    id: 'desafio', tab: 'Desafío', promo: true,
+    id: 'desafio', tab: 'Juegos', abrir: /^Jugar ahora$|^Ver mi resultado/, promo: true,
     titulo: 'Desafío Marea: ¿armas la salida perfecta?',
-    pasos: ['Abre marea.usiv.cl y toca 🏆 Desafío.', 'Elige especie, hora y carnada con el pronóstico real de hoy.', 'Pesca con responsabilidad, suma puntos y comparte: ¿me ganas?'],
+    pasos: ['Abre marea.usiv.cl y toca 🎮 Juegos → Desafío diario.', 'Elige especie, hora y carnada con el pronóstico real de hoy.', 'Pesca con responsabilidad, suma puntos y comparte: ¿me ganas?'],
     texto: 'Nuevo en Marea: un desafío de pesca cada día, el mismo para todos. Con el mar real de hoy, la normativa oficial y 4 decisiones. ¿Cuántos puntos sacas? 🏆',
   },
   {
