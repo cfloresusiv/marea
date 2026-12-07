@@ -15,6 +15,16 @@ export const TUTORIALES = [
     texto: 'Nuevo en Marea: un desafío de pesca cada día, el mismo para todos. Con el mar real de hoy, la normativa oficial y 4 decisiones. ¿Cuántos puntos sacas? 🏆',
   },
   {
+    id: 'pesca-al-vuelo', tab: 'Juegos', bajarA: /Pesca al Vuelo/, margen: 330, promo: true,
+    titulo: 'Pesca al Vuelo: el juego de Marea en TikTok',
+    pasos: ['Abre el efecto “Pesca al Vuelo” de @mareausiv en TikTok.', 'Mueve la cabeza para llevar la red y atrapar peces.', 'Esquiva jaibas y basura: tienes 30 segundos. ¡Graba tu récord!'],
+    texto: 'Nuevo juego de Marea en TikTok: tu cabeza mueve la red y atrapas los peces que saltan. 🐟 +1, 🐠 dorado +3, 🦀 y basura te quitan vidas. ¿Cuántos sacas en 30 segundos?',
+    emoji: '🎮', etiqueta: 'JUEGO EN TIKTOK',
+    cta: (conLink) => (conLink ? 'Juega en TikTok 👉 https://vt.tiktok.com/ZSsG8DNux/' : 'Juégalo en TikTok: busca “Pesca al Vuelo” en @mareausiv 🎮'),
+    pie: 'Etiquétanos con tu puntaje 👇',
+    hash: '#pescaalvuelo #juegotiktok #pescachile #mareausiv',
+  },
+  {
     id: 'mejor-hora', tab: 'Hoy',
     titulo: '¿A qué hora conviene pescar hoy?',
     pasos: ['Elige tu playa arriba, bajo “Pesca de hoy”.', 'Mira el índice de 0 a 100 y el MEJOR MOMENTO.', 'Baja al gráfico para ver cada hora del día.'],
@@ -97,8 +107,13 @@ export async function capturar(browser, mareaUrl, t, archivo) {
     await irATab(page, t.tab);
     if (t.mapa) await page.waitForTimeout(12000); // globo + vuelo a Chile + índice
     if (t.bajarA) {
-      await page.getByText(t.bajarA).first().scrollIntoViewIfNeeded();
-      await page.evaluate(() => window.scrollBy(0, -90));
+      if (t.margen) {
+        // deja el texto a `margen` px del borde superior (para que se vea la tarjeta completa)
+        await page.getByText(t.bajarA).first().evaluate((el, m) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - m), t.margen);
+      } else {
+        await page.getByText(t.bajarA).first().scrollIntoViewIfNeeded();
+        await page.evaluate(() => window.scrollBy(0, -90));
+      }
       await page.waitForTimeout(800);
     }
     if (t.abrir) {
@@ -129,7 +144,7 @@ export function htmlTutorial(t, capturaDataUrl, PEZ) {
   .foot{position:absolute;left:64px;right:64px;bottom:56px;display:flex;justify-content:space-between;align-items:center;font-size:32px;font-weight:700}
   .url{background:#fff;color:#0a5fd6;border-radius:99px;padding:14px 30px}
   </style></head><body>
-  <div class="tag">${PEZ(54)} MAREA <span>${t.promo ? "NUEVO · JUEGA GRATIS" : "CÓMO USAR"}</span></div>
+  <div class="tag">${PEZ(54)} MAREA <span>${t.etiqueta || (t.promo ? 'NUEVO · JUEGA GRATIS' : 'CÓMO USAR')}</span></div>
   <h1>${esc(t.titulo)}</h1>
   <ol>${t.pasos.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
   <div class="phone"><div class="screen"><img src="${capturaDataUrl}"></div><div class="island"></div></div>
@@ -140,16 +155,16 @@ export function htmlTutorial(t, capturaDataUrl, PEZ) {
 export function textoTutorial(t, conLink) {
   if (t.promo) {
     return [
-      `🏆 ${t.titulo}`,
+      `${t.emoji || '🏆'} ${t.titulo}`,
       '',
       t.texto,
       '',
       ...t.pasos.map((p, i) => `${i + 1}️⃣ ${p}`),
       '',
-      conLink ? 'Juega gratis 👉 https://marea.usiv.cl/#desafio' : 'Juega gratis en marea.usiv.cl (link en la bio) 👆',
-      'Comenta tu puntaje 👇',
+      t.cta ? t.cta(conLink) : conLink ? 'Juega gratis 👉 https://marea.usiv.cl/#desafio' : 'Juega gratis en marea.usiv.cl (link en la bio) 👆',
+      t.pie || 'Comenta tu puntaje 👇',
       '',
-      '#desafiomarea #pescachile #pescadeorilla #surfcasting #mareausiv',
+      t.hash || '#desafiomarea #pescachile #pescadeorilla #surfcasting #mareausiv',
     ].join('\n');
   }
   return [

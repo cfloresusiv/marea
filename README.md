@@ -34,10 +34,12 @@ Todo sale de datos reales de marea.usiv.cl: parte del día, fichas de especies y
 | Lunes | 🐟 **Especie de la semana**: ficha con descripción, consejo de pescador local, condiciones ideales y dónde pescarla. Rota entre las especies en temporada |
 | Martes, jueves y sábado | 💡 **Tip de pescador** del día: espuma, color del agua, señuelos |
 | Miércoles | ⚖️ **Pesca responsable**: talla mínima y límites de captura de la especie de la semana, con su fuente oficial |
-| 2 de diciembre de 2026 (lanzamiento) | 🏆 **Desafío Marea**: reel de promoción del juego diario (`DESAFIO_LANZAMIENTO`; vacío para desactivar). Después entra en la rotación de "Cómo usar Marea" |
+| Lanzamientos (`LANZAMIENTOS` en `publicar-parte.mjs`) | Ese día sale además un reel especial junto al parte: 🏆 **Desafío Marea** (2 dic 2026), 🎮 **Pesca al Vuelo**, el juego de cámara en TikTok (8 dic 2026), y 📲 **Instala Marea en tu celular** (10 dic 2026). Después entran en la rotación de "Cómo usar Marea" |
 | Automático | ⏰ **Aviso de temporada**: el día antes y el día en que termina una veda, por ejemplo "Mañana parte la temporada de Corvina" |
 
-**Publicación extra a mano:** en GitHub → marea → Actions → *Parte diario Marea* → **Run workflow**, elige en *extra* `tip`, `especie`, `normativa`, `tutorial` o `desafio` (promoción del Desafío Marea). Sale solo ese contenido como reel con voz (sin repetir el parte ni la historia del día). El tutorial extra es el siguiente al que tocaba hoy.
+**Publicación extra a mano:** en GitHub → marea → Actions → *Parte diario Marea* → **Run workflow**, elige en *extra* `tip`, `especie`, `normativa`, `tutorial`, `desafio` (promoción del Desafío Marea), `pesca` (Pesca al Vuelo en TikTok) o `instalar` (reel animado de cómo instalar Marea en el celular). Sale solo ese contenido como reel con voz (sin repetir el parte ni la historia del día). El tutorial extra es el siguiente al que tocaba hoy.
+
+**Reel de instalación** (`video-instalar.mjs`): usa la grabación real `videos/instalar-iphone.mp4` (contactos difuminados, sin barra de estado) dentro de un celular, con pasos, toques marcados, zoom, voz, música, la pantalla de inicio animada y el atajo de Android. Para probarlo: `node video-instalar.mjs reel.mp4`.
 
 Se configura en `.env` o en las variables del repositorio: `TIP_DAYS`, `ESPECIE_DIAS`, `NORMATIVA_DIAS` (0 = domingo … 6 = sábado).
 Si falla la lectura de especies, el parte del día igual se publica.
