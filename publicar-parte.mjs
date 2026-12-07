@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import * as esp from './especies.mjs';
 import * as tut from './tutoriales.mjs';
 import * as audio from './audio.mjs';
+import * as vinst from './video-instalar.mjs';
 import * as tiktok from './tiktok.mjs';
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -52,12 +53,13 @@ const cfg = {
 const log = (...a) => console.log(new Date().toISOString(), ...a);
 
 // Publicación extra (botón "Run workflow" → extra): sale SOLO ese contenido, sin repetir el parte del día.
-//   tip | especie | normativa | tutorial | desafio   (vacío o "no" = publicación normal)
+//   tip | especie | normativa | tutorial | desafio | pesca | instalar   (vacío o "no" = publicación normal)
 const EXTRA = (process.env.EXTRA || '').trim().toLowerCase().replace(/^no$/, '');
-if (EXTRA && !['tip', 'especie', 'normativa', 'tutorial', 'desafio'].includes(EXTRA)) throw new Error(`EXTRA desconocido: ${EXTRA} (usa tip, especie, normativa, tutorial o desafio)`);
-if (EXTRA === 'desafio' && !process.env.TUTORIAL) process.env.TUTORIAL = 'desafio'; // reel de promoción del Desafío Marea
-// Lanzamiento del Desafío Marea: ese día el robot publica además el reel de promoción, junto al parte.
-const DESAFIO_LANZAMIENTO = process.env.DESAFIO_LANZAMIENTO ?? '2026-12-02';
+const EXTRAS_TUTORIAL = { desafio: 'desafio', pesca: 'pesca-al-vuelo', instalar: 'instalar' }; // extra → tutorial fijo
+if (EXTRA && !['tip', 'especie', 'normativa', 'tutorial', ...Object.keys(EXTRAS_TUTORIAL)].includes(EXTRA)) throw new Error(`EXTRA desconocido: ${EXTRA} (usa tip, especie, normativa, tutorial, desafio, pesca o instalar)`);
+if (EXTRAS_TUTORIAL[EXTRA] && !process.env.TUTORIAL) process.env.TUTORIAL = EXTRAS_TUTORIAL[EXTRA];
+// Lanzamientos: ese día el robot publica además ese reel, junto al parte (cuenta como el extra del día).
+const LANZAMIENTOS = { '2026-12-02': 'desafio', '2026-12-08': 'pesca-al-vuelo', '2026-12-10': 'instalar' };
 if (EXTRA) cfg.historias = false; // la historia del día ya salió con el parte
 
 // ---------- resultado del día (para el aviso por correo / WhatsApp) ----------
@@ -566,11 +568,11 @@ async function generar(hoy, dia, outDir) {
       cfg.tipDays = EXTRA === 'tip' ? [dia] : [];
       cfg.especieDays = EXTRA === 'especie' ? [dia] : [];
       cfg.normativaDays = EXTRA === 'normativa' ? [dia] : [];
-      cfg.tutorialDays = EXTRA === 'tutorial' || EXTRA === 'desafio' ? [dia] : [];
+      cfg.tutorialDays = EXTRA === 'tutorial' || EXTRAS_TUTORIAL[EXTRA] ? [dia] : [];
     }
-    if (!EXTRA && hoy === DESAFIO_LANZAMIENTO) {
-      log('Lanzamiento del Desafío Marea: va también su reel de promoción');
-      process.env.TUTORIAL = 'desafio';
+    if (!EXTRA && LANZAMIENTOS[hoy] && !process.env.TUTORIAL) {
+      log(`Lanzamiento de hoy: va también el reel "${LANZAMIENTOS[hoy]}"`);
+      process.env.TUTORIAL = LANZAMIENTOS[hoy];
       cfg.tutorialDays = [dia];
     }
     if (!EXTRA && (cfg.formato === 'imagen' || cfg.formato === 'ambos')) {
@@ -658,6 +660,14 @@ async function contenidoTutorial(browser, hoy, dia, outDir) {
     t = tut.TUTORIALES[(tut.TUTORIALES.indexOf(t) + 1) % tut.TUTORIALES.length];
   }
   log('Tutorial de hoy:', t.id);
+  if (t.id === 'instalar') {
+    // Reel con la grabación real de un iPhone instalando Marea (video-instalar.mjs). Si falla, queda la imagen.
+    const arch = `tutorial-instalar-${hoy}.mp4`;
+    try {
+      const r = await vinst.reelInstalar(path.join(outDir, arch), hoy, log);
+      return [{ archivo: arch, reel: true, ig: audio.conCredito(vinst.textoInstalar(false), r.musica), fb: audio.conCredito(vinst.textoInstalar(true), r.musica) }];
+    } catch (e) { log('AVISO: no pude hacer el reel de instalación, hago la imagen:', e.message); }
+  }
   if (t.mapa) {
     const arch = `tutorial-${t.id}-${hoy}.mp4`;
     try {
