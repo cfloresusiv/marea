@@ -803,6 +803,38 @@ export async function publicar(hoy, outDir, posts) {
 
 async function main() {
   if (args.has('--renovar-token')) return renovarToken();
+  if (args.has('--publicar-uno')) {
+    // Publica UN reel ya generado (p. ej. Marea Educa de la noche), sin historia, con control de duplicados.
+    const f = process.argv[process.argv.indexOf('--publicar-uno') + 1];
+    const post = JSON.parse(fs.readFileSync(f, 'utf8'));
+    const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
+    await resolverCuentaFacebook();
+    const ya = await publicadoHoyEnInstagram(hoy);
+    const salida = { fecha: hoy, tipo: 'educativo', tema: post.tema, archivo: post.archivo };
+    if (ya.captions.includes(huella(post.ig)) && !args.has('--forzar')) {
+      const ig = ya.info.get(huella(post.ig));
+      Object.assign(salida, { ok: true, estado: 'ya estaba', hora: ig?.hora, link: ig?.link });
+      log('Ya estaba publicado hoy, lo salto:', post.archivo);
+    } else {
+      try {
+        const id = await publicarReelInstagram(`${cfg.publicUrl}/${post.archivo}`, post.ig);
+        Object.assign(salida, { ok: true, estado: 'publicado', id, hora: horaChile(), link: await enlace(id) });
+        log('Instagram publicado:', id);
+      } catch (e) {
+        const restringida = /"code":25\b|2207050|restringid|restricted/i.test(e.message);
+        Object.assign(salida, { ok: false, estado: 'error', error: restringida ? 'Instagram restringió la cuenta. Abre Instagram en el celular (mareausiv) y revisa Perfil → ☰ → Estado de la cuenta.' : e.message });
+        log('ERROR Instagram:', e.message); process.exitCode = 1;
+      }
+    }
+    salida.correo = {
+      asunto: salida.ok ? `Marea Educa · publicado ${hoy}${salida.hora ? ' a las ' + salida.hora : ''} ✅` : `Marea Educa · no se pudo publicar (${hoy}) ⚠️`,
+      texto: [salida.ok ? `🌙 Reel educativo de la noche: ${salida.hora ?? ''} · Instagram ✅ ${salida.link ?? ''}` : `❌ ${salida.error}`,
+        salida.ok ? '📘 Facebook lo comparte automáticamente desde Instagram.' : '',
+        '', '———', 'Texto del reel (sirve también para TikTok):', '', post.ig, '', `Video: ${cfg.publicUrl}/${post.archivo}`].join('\n'),
+    };
+    fs.writeFileSync(path.join(path.dirname(f), `resultado-educativo-${hoy}.json`), JSON.stringify(salida, null, 1));
+    return;
+  }
   if (args.has('--historias-destacadas')) {
     // Publica, en orden, las historias de las destacadas (una URL pública por línea en el archivo indicado).
     const lista = fs.readFileSync(process.argv[process.argv.indexOf('--historias-destacadas') + 1], 'utf8').split('\n').map((x) => x.trim()).filter(Boolean);

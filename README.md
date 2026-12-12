@@ -239,6 +239,20 @@ No depende de ningún PC ni de otra herramienta. Se configura una vez:
    - `GMAIL_APP_PASSWORD` = las 16 letras, sin espacios
    - `CORREO_AVISO` = el correo donde quieres recibir el aviso. Va como **secreto** para que no quede visible en el repositorio, que es público.
 
+## Marea Educa (reels educativos nocturnos)
+
+`educativo.mjs` genera un reel vertical animado al estilo de una infografía. Tiene rayos de luz, burbujas, un mapa de Chile con puntos que laten y tarjetas de datos que aparecen una por una, con subtítulos. Lo narra **otro narrador**, Lorenzo (`VOZ_EDUCA=es-CL-LorenzoNeural`), y lleva música.
+
+- **Temas:** hay 14, y rotan:
+  - Fauna: chungungo, pingüino de Humboldt, ballena azul, lobo marino y bosques de huiro.
+  - Clima y pesca: corriente de Humboldt, El Niño, marea roja y acidificación.
+  - Cómo Chile cuida el mar: vedas, tallas mínimas, áreas de manejo, áreas marinas protegidas y licencia de pesca recreativa.
+- **Datos:** solo se usan datos establecidos, y cada video muestra su fuente oficial (Subpesca, Sernapesca, MMA, SHOA, IPCC o UICN). No se usan cifras sin fuente.
+- **Horario:** a las **20:00**, los días que indique `EDUCA_DIAS`. Por defecto son domingo, lunes, miércoles y viernes. Es un solo reel y sin historia, para no saturar la cuenta.
+- **Flujo:** `.github/workflows/educativo.yml`. Lo dispara `marea-reloj` a las 20:00 y tiene un cron de respaldo. Para probarlo a mano: Actions → Marea Educa → Run workflow, con `forzar` y opcionalmente `tema`.
+- **Aviso:** al publicar te llega un correo con la hora y el texto, que también sirve para TikTok.
+- **Agregar temas:** se agregan en `TEMAS`, dentro de `educativo.mjs`.
+
 ## Historias destacadas del perfil
 
 Instagram **no permite crear destacadas por API**, así que se arman en dos partes:

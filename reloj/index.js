@@ -32,6 +32,15 @@ async function yaPublicado(fecha) {
   } catch { return false; }
 }
 
+async function dispararFlujo(env, flujo, inputs) {
+  const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${flujo}/dispatches`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.GH_TOKEN}`, accept: 'application/vnd.github+json', 'user-agent': 'marea-reloj', 'x-github-api-version': '2022-11-28' },
+    body: JSON.stringify(inputs ? { ref: 'main', inputs } : { ref: 'main' }),
+  });
+  if (r.status !== 204) throw new Error(`GitHub respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
+}
+
 async function disparar(env) {
   if (!env.GH_TOKEN) throw new Error('Falta el secreto GH_TOKEN');
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
@@ -45,6 +54,10 @@ async function disparar(env) {
 export default {
   async scheduled(ev, env, ctx) {
     const t = new Date(ev.scheduledTime);
+    if (horaChile(t) === 20) { // Marea Educa: el flujo decide si hoy toca (EDUCA_DIAS)
+      ctx.waitUntil(dispararFlujo(env, 'educativo.yml').then(() => console.log('reloj: Marea Educa disparado')));
+      return;
+    }
     if (horaChile(t) !== 7) return; // el otro cron UTC corresponde a la otra estación del año
     const fecha = fechaChile(t);
     const reintento = minutoChile(t) >= 30;
@@ -73,7 +86,7 @@ export default {
       servicio: 'marea-reloj',
       tokenConfigurado: Boolean(env.GH_TOKEN),
       horaChile: `${String(horaChile(ahora)).padStart(2, '0')}:${String(minutoChile(ahora)).padStart(2, '0')}`,
-      dispara: '07:00 (y reintento 07:30 si no se publicó) hora de Chile',
+      dispara: '07:00 parte del día (reintento 07:30) · 20:00 Marea Educa · hora de Chile',
     }, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
   },
 };

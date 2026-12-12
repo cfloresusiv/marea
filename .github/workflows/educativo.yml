@@ -1,0 +1,120 @@
+# Marea Educa · reel educativo nocturno (fauna marina, clima y pesca, cómo Chile protege sus especies).
+# Lo dispara el Worker "marea-reloj" a las 20:00 de Chile; el cron de GitHub queda de respaldo.
+# Días: variable EDUCA_DIAS (0=domingo … 6=sábado). Por defecto dom, lun, mié y vie, para no saturar la cuenta.
+name: Marea Educa (noche)
+
+on:
+  schedule:
+    - cron: '20 23 * * *'   # respaldo ~20:20 Chile (verano)
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: 'Publicar aunque hoy no sea día de Marea Educa'
+        type: boolean
+        default: false
+      tema:
+        description: 'Tema concreto (opcional, ej. chungungo, humboldt, vedas)'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: parte-diario
+  cancel-in-progress: false
+
+jobs:
+  educativo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: America/Santiago
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ vars.IG_USER_ID || '17841475167456968' }}
+      IG_API_BASE: ${{ vars.IG_API_BASE || 'https://graph.instagram.com' }}
+      PUBLIC_DIR: ${{ github.workspace }}/medios
+      PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      EDGE_TTS_BIN: /home/runner/piper/bin/edge-tts
+      VOZ_MOTOR: neural
+      VOZ_EDUCA: ${{ vars.VOZ_EDUCA || 'es-CL-LorenzoNeural' }}
+      VOZ_RITMO: ${{ vars.VOZ_RITMO || '+6%' }}
+      AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+      AZURE_SPEECH_REGION: ${{ vars.AZURE_SPEECH_REGION || 'brazilsouth' }}
+      MUSICA: ${{ vars.MUSICA || 'si' }}
+    steps:
+      - name: ¿Toca hoy?
+        id: ya
+        run: |
+          HOY=$(date +%F); DIA=$(date +%w); H=$(date +%H)
+          DIAS="${{ vars.EDUCA_DIAS || '0,1,3,5' }}"
+          if [ "${{ inputs.forzar }}" = "true" ]; then echo "Forzado a mano"; exit 0; fi
+          if ! echo ",$DIAS," | grep -q ",$DIA,"; then echo "Hoy no es día de Marea Educa ($DIAS)"; echo "listo=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$H" -lt 18 ] || [ "$H" -ge 23 ]; then echo "Fuera de la ventana nocturna ($(date +%H:%M))"; echo "listo=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if curl -sf "$PUBLIC_URL/resultado-educativo-$HOY.json?t=$(date +%s)" | grep -q '"ok": true'; then echo "Ya publicado hoy"; echo "listo=true" >> "$GITHUB_OUTPUT"; fi
+
+      - if: steps.ya.outputs.listo != 'true'
+        uses: actions/checkout@v4
+      - if: steps.ya.outputs.listo != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Instalar dependencias y voz
+        if: steps.ya.outputs.listo != 'true'
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg
+          python3 -m venv /home/runner/piper
+          /home/runner/piper/bin/pip install -q edge-tts
+
+      - name: Generar el reel educativo
+        if: steps.ya.outputs.listo != 'true'
+        run: |
+          mkdir -p medios
+          if [ -n "${{ inputs.tema }}" ]; then node educativo.mjs --tema "${{ inputs.tema }}" medios; else node educativo.mjs medios; fi
+
+      - name: Subir a GitHub Pages (rama medios)
+        if: steps.ya.outputs.listo != 'true'
+        run: |
+          HOY=$(date +%F)
+          rm -rf /tmp/educa && cp -r medios /tmp/educa
+          git config user.name "marea-bot"; git config user.email "marea-bot@users.noreply.github.com"
+          git fetch origin medios
+          git switch -f -C medios origin/medios
+          cp /tmp/educa/educativo-$HOY.* .
+          git add educativo-$HOY.*
+          git commit -m "Marea Educa $HOY" || echo "sin cambios"
+          git push origin medios
+          git switch -f main
+          rm -rf medios && cp -r /tmp/educa medios
+          for i in $(seq 1 40); do [ "$(curl -s -o /dev/null -w '%{http_code}' "$PUBLIC_URL/educativo-$HOY.mp4")" = 200 ] && exit 0; sleep 15; done
+          echo "GitHub Pages no publicó el video a tiempo"; exit 1
+
+      - name: Publicar en Instagram
+        if: steps.ya.outputs.listo != 'true'
+        run: node publicar-parte.mjs --publicar-uno medios/educativo-$(date +%F).json
+
+      - name: Guardar el resultado y avisar por correo
+        if: always() && steps.ya.outputs.listo != 'true'
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          CORREO_AVISO: ${{ secrets.CORREO_AVISO }}
+        run: |
+          HOY=$(date +%F); F="medios/resultado-educativo-$HOY.json"
+          [ -f "$F" ] || exit 0
+          cp "$F" /tmp/
+          git fetch origin medios && git switch -f -C medios origin/medios
+          cp "/tmp/resultado-educativo-$HOY.json" . && git add "resultado-educativo-$HOY.json"
+          git commit -m "Resultado Marea Educa $HOY" || true
+          git push origin medios || true
+          [ -n "$GMAIL_USER" ] && [ -n "$GMAIL_APP_PASSWORD" ] || exit 0
+          export PARA="${CORREO_AVISO:-$GMAIL_USER}"
+          node -e "
+            const r=require('/tmp/resultado-educativo-$HOY.json'); const c=r.correo;
+            const b64=(x)=>Buffer.from(x,'utf8').toString('base64');
+            const msg=['From: Marea <'+process.env.GMAIL_USER+'>','To: '+process.env.PARA,'Subject: =?UTF-8?B?'+b64(c.asunto)+'?=','MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',b64(c.texto).replace(/.{76}/g,'\$&\r\n')].join('\r\n');
+            require('fs').writeFileSync('/tmp/correo.eml',msg);"
+          curl -sS --ssl-reqd --url 'smtps://smtp.gmail.com:465' --user "$GMAIL_USER:$GMAIL_APP_PASSWORD" \
+            --mail-from "$GMAIL_USER" --mail-rcpt "$PARA" --upload-file /tmp/correo.eml && echo "Correo enviado"
