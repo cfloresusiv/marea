@@ -228,6 +228,53 @@ export function temaDelDia(hoy) {
   return TEMAS[((n % TEMAS.length) + TEMAS.length) % TEMAS.length];
 }
 
+/** Formatos: rotan para que los videos no se vean todos iguales. */
+export const FORMATOS = ['completo', 'dato', 'mezcla', 'mapa', 'accion'];
+const diaN = (hoy) => Math.floor(Date.parse(hoy) / 864e5);
+export function formatoDelDia(hoy) { return FORMATOS[((diaN(hoy) % FORMATOS.length) + FORMATOS.length) % FORMATOS.length]; }
+const NOMBRES = {
+  chungungo: 'El chungungo', humboldt: 'La corriente de Humboldt', 'el-nino': 'El Niño y la pesca', 'marea-roja': 'La marea roja',
+  vedas: 'Las vedas', tallas: 'Las tallas mínimas', amerb: 'Las áreas de manejo', 'areas-protegidas': 'Las áreas marinas protegidas',
+  pinguino: 'El pingüino de Humboldt', 'ballena-azul': 'La ballena azul', acidificacion: 'La acidificación del mar', kelp: 'Los bosques de huiro',
+  'lobo-marino': 'El lobo marino', licencia: 'La licencia de pesca recreativa',
+};
+const nombre = (t) => NOMBRES[t.id] || `${t.t1} ${t.t2}`.toLowerCase().replace(/^./, (c) => c.toUpperCase());
+
+/**
+ * Plan del video: lista de escenas { tipo, texto (narración), ...datos de pantalla }.
+ * tipos: portada · mapa · lista (datos o acciones) · dato (uno grande) · cierre.
+ */
+export function planVideo(tema, formato, hoy) {
+  const c = CAT[tema.cat];
+  const portada = { tipo: 'portada', chip: c.chip, color: c.color, t1: tema.t1, t2: tema.t2, icono: tema.icono, texto: tema.narracion[0] };
+  const mapa = tema.mapa && { tipo: 'mapa', chip: c.chip, color: c.color, t1: tema.t1, t2: tema.t2, puntos: tema.mapa, texto: tema.narracion[1] };
+  const datos = { tipo: 'lista', chip: c.chip, color: c.color, h: 'DATOS CLAVE', hColor: '#ffcc33', borde: '#ffb02e', marca: '•', items: tema.datos, icono: tema.icono, texto: tema.narracion[2] };
+  const accion = { tipo: 'lista', chip: c.chip, color: c.color, h: '¿QUÉ PUEDES HACER TÚ?', hColor: '#5fe3a1', borde: '#3fd18b', marca: '✓', items: tema.accion, icono: '🎣', texto: tema.narracion[3] };
+  const cierre = { tipo: 'cierre', t1: tema.t1, t2: tema.t2, fuente: tema.fuente.nombre, texto: tema.narracion[4] };
+  if (formato === 'mezcla') {
+    // Un dato de tres temas distintos (de categorías variadas), en un solo video.
+    const n = diaN(hoy);
+    const otros = TEMAS.filter((x) => x.id !== tema.id);
+    const elegidos = [tema, otros[(n * 3) % otros.length], otros[(n * 3 + 5) % otros.length]].filter((x, k, a) => a.findIndex((y) => y.id === x.id) === k);
+    return {
+      titulo: '3 datos del mar de Chile', temas: elegidos,
+      escenas: [
+        { tipo: 'portada', chip: 'MAREA EDUCA', color: '#7b5cff', t1: '3 DATOS', t2: 'DEL MAR DE CHILE', icono: '🌊', texto: 'Tres datos del mar de Chile que quizás no conocías.' },
+        ...elegidos.map((t, k) => ({ tipo: 'dato', chip: CAT[t.cat].chip, color: CAT[t.cat].color, n: k + 1, titulo: `${t.t1} ${t.t2}`, dato: t.datos[0], icono: t.icono, texto: `${['Uno', 'Dos', 'Tres'][k]}: ${nombre(t)}. ${t.datos[0]}.` })),
+        { tipo: 'cierre', t1: '3 DATOS', t2: 'DEL MAR DE CHILE', fuente: [...new Set(elegidos.map((t) => t.fuente.nombre))].join(' · '), texto: '¿Cuál te sorprendió más? Síguenos para más datos del mar de Chile.' },
+      ],
+    };
+  }
+  if (formato === 'mapa' && !mapa) formato = 'dato'; // tema sin mapa: dato rápido
+  if (formato === 'dato') {
+    const d = tema.datos[diaN(hoy) % tema.datos.length];
+    return { titulo: nombre(tema), temas: [tema], escenas: [portada, { tipo: 'dato', chip: c.chip, color: c.color, n: '', titulo: '¿SABÍAS QUE…?', dato: d, icono: tema.icono, texto: `¿Sabías qué? ${d}.` }, cierre] };
+  }
+  if (formato === 'mapa' && mapa) return { titulo: nombre(tema), temas: [tema], escenas: [portada, mapa, cierre] };
+  if (formato === 'accion') return { titulo: nombre(tema), temas: [tema], escenas: [portada, accion, cierre] };
+  return { titulo: nombre(tema), temas: [tema], escenas: [portada, ...(mapa ? [mapa] : []), datos, accion, cierre] };
+}
+
 // ---------- mapa de Chile (silueta estilizada, ensanchada para leerse en vertical) ----------
 const CONTORNO = [[-70.3, -18.4], [-70.2, -23.6], [-71.4, -30], [-71.6, -33], [-72.6, -36.8], [-73.6, -37.6], [-73.4, -39.8], [-73.9, -41.8], [-74.3, -43.5], [-75.5, -47], [-75.3, -50], [-74.5, -52.5], [-71, -54], [-68.6, -55],
   [-68.6, -52.3], [-71.9, -52], [-72.3, -50], [-71.9, -48], [-71.8, -46], [-71.9, -44], [-71.7, -42], [-71.6, -40], [-71.2, -38], [-70.7, -36], [-70, -34], [-69.9, -32], [-70, -30], [-69.6, -28], [-68.4, -26], [-68.2, -24], [-67, -23], [-68.2, -21], [-68.8, -19], [-69.5, -17.5]];
@@ -244,23 +291,39 @@ const costaX = (lat) => { // x de la costa a esa latitud (interpolando la línea
 };
 
 // ---------- render ----------
-function html(tema, esc0) {
-  const c = CAT[tema.cat];
-  const puntos = (tema.mapa || []).map((p, i) => ({ ...p, x: costaX(p.lat) + 6, y: MY(p.lat), i }));
+function htmlEscena(e, i) {
+  const chip = (txt, color) => `<div class="chip" style="background:${color}">${esc(txt)}</div>`;
+  if (e.tipo === 'portada') return `<div class="esc" id="e${i}" data-tipo="portada">${chip(e.chip, e.color)}<h1>${esc(e.t1)}<b>${esc(e.t2)}</b></h1><div class="icono flota">${e.icono}</div></div>`;
+  if (e.tipo === 'mapa') {
+    const pts = e.puntos.map((p, k) => ({ ...p, x: costaX(p.lat) + 6, y: MY(p.lat), k }));
+    return `<div class="esc" id="e${i}" data-tipo="mapa">${chip(e.chip, e.color)}<h1 style="font-size:78px">${esc(e.t1)}<b>${esc(e.t2)}</b></h1>
+      <svg width="1080" height="1920" style="position:absolute;inset:0"><path d="${siluetaChile()}" fill="rgba(40,50,70,.85)" stroke="#d8e3f0" stroke-width="5"/>
+      ${pts.map((p) => `<circle class="pc" cx="${p.x}" cy="${p.y}" r="16" fill="#ff4a3d"/><circle class="pr" cx="${p.x}" cy="${p.y}" r="16" fill="none" stroke="#ff4a3d" stroke-width="5"/>`).join('')}</svg>
+      ${pts.map((p) => `<div class="etq" style="right:${1080 - p.x + 50}px;top:${p.y - 34}px;opacity:0">${esc(p.r.toUpperCase())}</div>`).join('')}</div>`;
+  }
+  if (e.tipo === 'lista') return `<div class="esc" id="e${i}" data-tipo="lista">${chip(e.chip, e.color)}<div class="caja" style="top:420px;border-color:${e.borde}"><h2 style="color:${e.hColor}">${esc(e.h)}</h2><ul>${e.items.map((d) => `<li>${e.marca} ${esc(d)}</li>`).join('')}</ul></div><div class="icono flota" style="top:1050px;font-size:240px">${e.icono}</div></div>`;
+  if (e.tipo === 'dato') return `<div class="esc" id="e${i}" data-tipo="dato">${chip(e.chip, e.color)}${e.n ? `<div class="num">${e.n}</div>` : ''}<div class="icono flota" style="top:${e.n ? 470 : 330}px;font-size:260px">${e.icono}</div><div class="caja grande" style="top:${e.n ? 860 : 760}px"><h2>${esc(e.titulo)}</h2><p>${esc(e.dato)}</p></div></div>`;
+  return `<div class="esc" id="e${i}" data-tipo="cierre">${chip('MAREA EDUCA', '#7b5cff')}<div class="logo">🌊</div><h1 style="top:820px;font-size:80px">${esc(e.t1)}<b>${esc(e.t2)}</b></h1><div class="fuente">Fuente: ${esc(e.fuente)}</div><div class="marca"><b>marea.usiv.cl</b></div></div>`;
+}
+
+function html(escenas) {
+  const tl = escenas.map((e) => ({ ini: e.ini, dur: e.dur, sub: e.sub }));
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   html,body{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:"Arial Black","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#fff}
   body{background:linear-gradient(180deg,#0d3a63 0%,#0a2747 45%,#061425 100%)}
   .rayo{position:absolute;top:-200px;width:160px;height:1500px;background:linear-gradient(180deg,rgba(150,210,255,.18),rgba(150,210,255,0));transform-origin:top center}
   .burbuja{position:absolute;border-radius:50%;background:rgba(190,225,255,.25)}
   .esc{position:absolute;inset:0;opacity:0}
-  .chip{position:absolute;top:70px;left:50%;transform:translateX(-50%);background:${c.color};border-radius:999px;padding:16px 38px;font-size:34px;letter-spacing:1px;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+  .chip{position:absolute;top:70px;left:50%;transform:translateX(-50%);border-radius:999px;padding:16px 38px;font-size:34px;letter-spacing:1px;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.35)}
   h1{position:absolute;top:170px;left:40px;right:40px;margin:0;text-align:center;font-size:96px;line-height:1.02;letter-spacing:-1px;text-shadow:0 6px 24px rgba(0,0,0,.5)}
   h1 b{display:block;color:#ffcc33}
   .icono{position:absolute;left:0;right:0;top:820px;text-align:center;font-size:300px;filter:drop-shadow(0 20px 40px rgba(0,0,0,.5))}
   .caja{position:absolute;left:60px;right:60px;border:4px solid #ffb02e;border-radius:28px;background:rgba(10,18,32,.82);padding:40px 46px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
   .caja h2{margin:0 0 22px;color:#ffcc33;font-size:46px}
-  .caja li{font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:800;font-size:46px;line-height:1.25;margin:0 0 20px;list-style:none;opacity:0;transform:translateX(-30px)}
+  .caja li{font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:800;font-size:46px;line-height:1.25;margin:0 0 20px;list-style:none;opacity:0}
   .caja ul{margin:0;padding:0}
+  .caja.grande p{margin:0;font-family:"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-weight:800;font-size:62px;line-height:1.2}
+  .num{position:absolute;top:180px;left:0;right:0;text-align:center;font-size:200px;color:#ffcc33;text-shadow:0 10px 30px rgba(0,0,0,.5)}
   .etq{position:absolute;border:3px solid #ffb02e;border-radius:16px;background:rgba(10,18,32,.9);padding:12px 22px;font-size:34px;white-space:nowrap}
   .sub{position:absolute;left:30px;right:30px;bottom:110px;min-height:150px;border-radius:26px;background:rgba(5,10,20,.88);border:2px solid rgba(255,255,255,.15);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px 40px;font-size:44px;line-height:1.2}
   .barra{position:absolute;left:60px;right:60px;bottom:60px;height:8px;border-radius:4px;background:rgba(255,255,255,.2)}
@@ -272,19 +335,10 @@ function html(tema, esc0) {
   </style></head><body>
   ${[...Array(6)].map((_, i) => `<div class="rayo" id="r${i}" style="left:${80 + i * 170}px"></div>`).join('')}
   ${[...Array(28)].map((_, i) => `<div class="burbuja" id="b${i}"></div>`).join('')}
-  <div class="esc" id="e0"><div class="chip">${esc(c.chip)}</div><h1>${esc(tema.t1)}<b>${esc(tema.t2)}</b></h1><div class="icono" id="ico">${tema.icono}</div></div>
-  <div class="esc" id="e1"><div class="chip">${esc(c.chip)}</div><h1 style="font-size:78px">${esc(tema.t1)}<b>${esc(tema.t2)}</b></h1>
-    <svg width="1080" height="1920" style="position:absolute;inset:0"><path d="${siluetaChile()}" fill="rgba(40,50,70,.85)" stroke="#d8e3f0" stroke-width="5"/>
-    ${puntos.map((p) => `<circle id="pc${p.i}" cx="${p.x}" cy="${p.y}" r="16" fill="#ff4a3d"/><circle id="pr${p.i}" cx="${p.x}" cy="${p.y}" r="16" fill="none" stroke="#ff4a3d" stroke-width="5"/>`).join('')}</svg>
-    ${puntos.map((p) => `<div class="etq" id="pe${p.i}" style="right:${1080 - p.x + 50}px;top:${p.y - 34}px;opacity:0">${esc(p.r.toUpperCase())}</div>`).join('')}
-  </div>
-  <div class="esc" id="e2"><div class="chip">${esc(c.chip)}</div><div class="caja" style="top:420px"><h2>DATOS CLAVE</h2><ul>${tema.datos.map((d, i) => `<li id="d${i}">• ${esc(d)}</li>`).join('')}</ul></div><div class="icono" style="top:1050px;font-size:240px">${tema.icono}</div></div>
-  <div class="esc" id="e3"><div class="chip">${esc(c.chip)}</div><div class="caja" style="top:420px;border-color:#3fd18b"><h2 style="color:#5fe3a1">¿QUÉ PUEDES HACER TÚ?</h2><ul>${tema.accion.map((d, i) => `<li id="a${i}">✓ ${esc(d)}</li>`).join('')}</ul></div><div class="icono" style="top:1050px;font-size:240px">🎣</div></div>
-  <div class="esc" id="e4"><div class="chip">MAREA EDUCA</div><div class="logo">🌊</div><h1 style="top:820px;font-size:80px">${esc(tema.t1)}<b>${esc(tema.t2)}</b></h1><div class="fuente">Fuente: ${esc(tema.fuente.nombre)}</div><div class="marca"><b>marea.usiv.cl</b></div></div>
+  ${escenas.map(htmlEscena).join('')}
   <div class="sub" id="sub"></div><div class="barra"><i id="bar"></i></div>
   <script>
-    const E = ${JSON.stringify(esc0)};
-    const NP = ${puntos.length};
+    const E = ${JSON.stringify(tl)};
     const B = [...Array(28)].map((_, i) => ({ x: (i * 397) % 1080, s: 8 + (i * 7) % 22, v: 40 + (i * 13) % 60, f: i * 0.37 }));
     const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
     window.render = (t) => {
@@ -299,18 +353,22 @@ function html(tema, esc0) {
         if (lt >= -F && lt <= e.dur + F) o = Math.min(1, (lt + F) / F, (e.dur + F - lt) / F);
         const el = document.getElementById('e' + i);
         el.style.opacity = Math.max(0, o);
+        if (o <= 0) return;
         el.style.transform = 'scale(' + (1 + 0.02 * Math.max(0, lt) / e.dur) + ')';
-        if (lt >= 0 && lt <= e.dur) sub = e.texto;
-        if (i === 0) document.getElementById('ico').style.transform = 'translateY(' + Math.sin(t * 1.6) * 18 + 'px) rotate(' + Math.sin(t * 1.1) * 4 + 'deg)';
-        if (i === 1) for (let k = 0; k < NP; k++) {
-          const a = ease((lt - 0.4 - k * 0.6) / 0.5);
-          document.getElementById('pe' + k).style.opacity = a;
-          document.getElementById('pe' + k).style.transform = 'translateX(' + (1 - a) * -30 + 'px)';
-          const ph = ((lt - k * 0.6) % 1.6) / 1.6;
-          const pr = document.getElementById('pr' + k); pr.setAttribute('r', 16 + Math.max(0, ph) * 46); pr.style.opacity = a * (1 - Math.max(0, ph));
-          document.getElementById('pc' + k).style.opacity = a;
+        if (lt >= 0 && lt <= e.dur) sub = e.sub;
+        el.querySelectorAll('.flota').forEach((f) => { f.style.transform = 'translateY(' + Math.sin(t * 1.6) * 18 + 'px) rotate(' + Math.sin(t * 1.1) * 4 + 'deg)'; });
+        const tipo = el.dataset.tipo;
+        if (tipo === 'mapa') {
+          const pc = el.querySelectorAll('.pc'), pr = el.querySelectorAll('.pr'), pe = el.querySelectorAll('.etq');
+          pc.forEach((_, k) => {
+            const a = ease((lt - 0.4 - k * 0.6) / 0.5);
+            pe[k].style.opacity = a; pe[k].style.transform = 'translateX(' + (1 - a) * -30 + 'px)';
+            const ph = Math.max(0, ((lt - k * 0.6) % 1.6) / 1.6);
+            pr[k].setAttribute('r', 16 + ph * 46); pr[k].style.opacity = a * (1 - ph); pc[k].style.opacity = a;
+          });
         }
-        if (i === 2 || i === 3) { const n = el.querySelectorAll('li'); n.forEach((li, k) => { const a = ease((lt - 0.5 - k * (e.dur - 1) / n.length) / 0.5); li.style.opacity = a; li.style.transform = 'translateX(' + (1 - a) * -30 + 'px)'; }); }
+        if (tipo === 'lista') { const n = el.querySelectorAll('li'); n.forEach((li, k) => { const a = ease((lt - 0.5 - k * (e.dur - 1) / n.length) / 0.5); li.style.opacity = a; li.style.transform = 'translateX(' + (1 - a) * -30 + 'px)'; }); }
+        if (tipo === 'dato') { const c = el.querySelector('.caja'); const a = ease((lt - 0.3) / 0.6); c.style.opacity = a; c.style.transform = 'translateY(' + (1 - a) * 60 + 'px)'; }
       });
       document.getElementById('sub').textContent = sub;
     };
@@ -324,51 +382,45 @@ const subtitulo = (s) => {
   return (corte.length <= 90 ? corte : t.slice(0, 87).replace(/\s\S*$/, '') + '…').toUpperCase();
 };
 
-export function textoEducativo(tema, conLink, tema_musica) {
-  const c = CAT[tema.cat];
+export function textoEducativo(plan, conLink, tema_musica) {
+  const [t0] = plan.temas;
+  const lineas = plan.temas.length > 1
+    ? [`🌊 ${plan.titulo}`, '', ...plan.temas.map((t, k) => `${k + 1}. ${t.icono} ${nombre(t)}: ${t.datos[0]}`)]
+    : [`${t0.icono} ${plan.titulo}`, '', t0.narracion[0], '', ...t0.datos.map((d) => `• ${d}`), '', '¿Qué puedes hacer tú?', ...t0.accion.map((d) => `✓ ${d}`)];
+  const fuentes = [...new Set(plan.temas.map((t) => t.fuente.nombre))].join(' · ');
+  const tags = [...new Set(plan.temas.map((t) => CAT[t.cat].tag))].join(' ');
   return [
-    `${tema.icono} ${tema.t1.charAt(0)}${tema.t1.slice(1).toLowerCase()} ${tema.t2.toLowerCase()}`.replace(/\s+/g, ' '),
-    '',
-    tema.narracion[0],
-    '',
-    ...tema.datos.map((d) => `• ${d}`),
-    '',
-    '¿Qué puedes hacer tú?',
-    ...tema.accion.map((d) => `✓ ${d}`),
-    '',
-    `📚 Fuente: ${tema.fuente.nombre}`,
+    ...lineas, '',
+    `📚 Fuente: ${fuentes}`,
     conLink ? 'Revisa vedas, tallas y la mejor hora para pescar 👉 https://marea.usiv.cl' : 'Vedas, tallas y la mejor hora para pescar en marea.usiv.cl (link en la bio)',
     ...(tema_musica ? ['', audio.creditoMusica(tema_musica)] : []),
     '',
-    `#mareaeduca ${c.tag} #marchileno #pescachile #pescaresponsable #mareausiv`,
+    `#mareaeduca ${tags} #marchileno #pescachile #pescaresponsable #mareausiv`,
   ].join('\n');
 }
 
-/** Genera el reel educativo. Devuelve { archivo, tema, ig, fb }. */
-export async function generarEducativo(tema, dir, hoy) {
+/** Genera el reel educativo. Devuelve { archivo, tema, formato, ig, fb }. */
+export async function generarEducativo(tema, dir, hoy, formato = formatoDelDia(hoy)) {
   process.env.VOZ_NEURAL = process.env.VOZ_EDUCA || 'es-CL-LorenzoNeural'; // otro narrador
+  const plan = planVideo(tema, formato, hoy);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'marea-educa-'));
   try {
     let t = 0.4;
     const escenas = [];
     const voces = [];
-    const ids = tema.mapa ? [0, 1, 2, 3, 4] : [0, 2, 3, 4];
-    for (const k of ids) {
-      const texto = tema.narracion[k];
-      const v = await audio.prepararVoz([{ t: 0, texto }], log);
+    for (const e of plan.escenas) {
+      const v = await audio.prepararVoz([{ t: 0, texto: e.texto }], log);
       const dur = Math.max(3, (v ? v.duracion : 5) + 0.3);
       if (v) for (const x of v.voces) voces.push({ ...x, t: t + 0.2 });
-      escenas.push({ k, ini: t, dur, texto: subtitulo(texto) });
+      escenas.push({ ...e, ini: t, dur, sub: subtitulo(e.texto) });
       t += dur + 0.2;
     }
-    // El html numera escenas e0..e4: se pasa una entrada por cada una (las ausentes, invisibles).
-    const porIndice = [0, 1, 2, 3, 4].map((k) => escenas.find((e) => e.k === k) || { k, ini: -99, dur: 0.01, texto: '' });
     const total = t + 0.8;
     const frames = path.join(tmp, 'f');
     fs.mkdirSync(frames);
     const browser = await chromium.launch();
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
-    await page.setContent(html(tema, porIndice), { waitUntil: 'load' });
+    await page.setContent(html(escenas), { waitUntil: 'load' });
     await page.waitForTimeout(300);
     const N = Math.round(total * FPS);
     for (let i = 0; i < N; i++) {
@@ -381,8 +433,8 @@ export async function generarEducativo(tema, dir, hoy) {
     const archivo = `educativo-${hoy}.mp4`;
     const musica = await audio.musicaDelDia(new Date(Date.parse(hoy) + 3 * 864e5).toISOString().slice(0, 10), log); // otro tema que el de la mañana
     audio.mezclar(mudo, path.join(dir, archivo), voces, musica, log);
-    log(`Reel educativo listo: ${archivo} (${tema.id}, ${total.toFixed(1)} s)`);
-    return { archivo, tema: tema.id, reel: true, ig: textoEducativo(tema, false, musica?.tema), fb: textoEducativo(tema, true, musica?.tema) };
+    log(`Reel educativo listo: ${archivo} (${formato} · ${plan.temas.map((x) => x.id).join(', ')} · ${total.toFixed(1)} s)`);
+    return { archivo, tema: plan.temas.map((x) => x.id).join('+'), formato, reel: true, ig: textoEducativo(plan, false, musica?.tema), fb: textoEducativo(plan, true, musica?.tema) };
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -390,12 +442,14 @@ export async function generarEducativo(tema, dir, hoy) {
 
 async function main() {
   const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Santiago' });
-  const iT = process.argv.indexOf('--tema');
-  const tema = iT > 0 ? TEMAS.find((x) => x.id === process.argv[iT + 1]) : temaDelDia(hoy);
+  const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
+  const tema = arg('--tema') ? TEMAS.find((x) => x.id === arg('--tema')) : temaDelDia(hoy);
   if (!tema) throw new Error('Tema desconocido. Opciones: ' + TEMAS.map((x) => x.id).join(', '));
-  const dir = path.resolve(process.argv.find((a, i) => i > 1 && !a.startsWith('--') && process.argv[i - 1] !== '--tema') || process.env.PUBLIC_DIR || 'salida');
+  const formato = arg('--formato') || process.env.EDUCA_FORMATO || formatoDelDia(hoy);
+  if (!FORMATOS.includes(formato)) throw new Error('Formato desconocido. Opciones: ' + FORMATOS.join(', '));
+  const dir = path.resolve(process.argv.slice(2).find((a, i, all) => !a.startsWith('--') && !['--tema', '--formato'].includes(all[i - 1])) || process.env.PUBLIC_DIR || 'salida');
   fs.mkdirSync(dir, { recursive: true });
-  const post = await generarEducativo(tema, dir, hoy);
+  const post = await generarEducativo(tema, dir, hoy, formato);
   fs.writeFileSync(path.join(dir, `educativo-${hoy}.json`), JSON.stringify(post, null, 1));
   fs.writeFileSync(path.join(dir, `educativo-${hoy}.txt`), `INSTAGRAM / TIKTOK:\n${post.ig}\n\nFACEBOOK:\n${post.fb}\n`);
 }
