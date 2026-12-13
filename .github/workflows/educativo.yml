@@ -77,6 +77,7 @@ jobs:
         if: steps.ya.outputs.listo != 'true'
         env:
           EDUCA_FORMATO: ${{ inputs.formato }}
+          EDUCA_DIAS: ${{ vars.EDUCA_DIAS }}
         run: |
           mkdir -p medios
           if [ -n "${{ inputs.tema }}" ]; then node educativo.mjs --tema "${{ inputs.tema }}" medios; else node educativo.mjs medios; fi

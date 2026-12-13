@@ -254,7 +254,18 @@ const mayus = (x) => x.charAt(0).toUpperCase() + x.slice(1);
 /** Formatos: rotan para que los videos no se vean todos iguales. */
 export const FORMATOS = ['completo', 'dato', 'mezcla', 'mapa', 'accion'];
 const diaN = (hoy) => Math.floor(Date.parse(hoy) / 864e5);
-export function formatoDelDia(hoy) { return FORMATOS[((diaN(hoy) % FORMATOS.length) + FORMATOS.length) % FORMATOS.length]; }
+/** Rota por publicación, no por fecha: cada formato sale una vez cada 5 videos (el "¿Sabías que…?" incluido),
+ *  contando solo los días de EDUCA_DIAS. El lunes 2026-12-14 es la publicación 1 ("dato"). */
+const BASE_FORMATO = diaN('2026-12-14');
+export function formatoDelDia(hoy, dias = process.env.EDUCA_DIAS || '0,1,3,5') {
+  const ds = new Set(String(dias).split(',').map((x) => Number(x.trim())).filter((x) => x >= 0 && x <= 6));
+  if (!ds.size) [0, 1, 3, 5].forEach((x) => ds.add(x));
+  const fin = diaN(hoy), signo = fin >= BASE_FORMATO ? 1 : -1;
+  let n = 0;
+  for (let d = BASE_FORMATO; d !== fin; d += signo) if (ds.has(new Date(d * 864e5).getUTCDay())) n += signo;
+  const L = FORMATOS.length;
+  return FORMATOS[(((n + 1) % L) + L) % L];
+}
 const NOMBRES = {
   chungungo: 'El chungungo', humboldt: 'La corriente de Humboldt', 'el-nino': 'El Niño y la pesca', 'marea-roja': 'La marea roja',
   vedas: 'Las vedas', tallas: 'Las tallas mínimas', amerb: 'Las áreas de manejo', 'areas-protegidas': 'Las áreas marinas protegidas',
