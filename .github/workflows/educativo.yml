@@ -15,6 +15,11 @@ on:
       tema:
         description: 'Tema concreto (opcional, ej. chungungo, humboldt, vedas)'
         required: false
+      formato:
+        description: 'Formato (vacío = el que toca hoy). dato = "¿Sabías que…?"'
+        type: choice
+        options: ['', completo, dato, mezcla, mapa, accion]
+        default: ''
 
 permissions:
   contents: write
@@ -70,6 +75,8 @@ jobs:
 
       - name: Generar el reel educativo
         if: steps.ya.outputs.listo != 'true'
+        env:
+          EDUCA_FORMATO: ${{ inputs.formato }}
         run: |
           mkdir -p medios
           if [ -n "${{ inputs.tema }}" ]; then node educativo.mjs --tema "${{ inputs.tema }}" medios; else node educativo.mjs medios; fi

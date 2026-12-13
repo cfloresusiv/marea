@@ -228,6 +228,29 @@ export function temaDelDia(hoy) {
   return TEMAS[((n % TEMAS.length) + TEMAS.length) % TEMAS.length];
 }
 
+/**
+ * Frases completas para el formato "¿Sabías que…?" (una por cada dato del tema, en el mismo orden).
+ * Llevan sujeto para que se entiendan solas: "¿Sabías que el chungungo es…?" y no "¿Sabías qué? Es…".
+ * Solo reescriben los datos del tema; no agregan información nueva.
+ */
+export const SABIAS = {
+  chungungo: ['el chungungo es la nutria marina más pequeña del mundo', 'el chungungo vive en costas rocosas de Perú y Chile', 'el chungungo está en peligro de extinción'],
+  humboldt: ['la corriente de Humboldt trae agua fría desde el sur', 'en la corriente de Humboldt la surgencia sube nutrientes a la superficie', 'la corriente de Humboldt hace de nuestro mar uno de los más productivos del planeta'],
+  'el-nino': ['con El Niño el mar se calienta más de lo normal', 'con El Niño los peces de aguas frías se alejan o bajan', 'con El Niño aparecen especies de aguas cálidas'],
+  'marea-roja': ['la marea roja es una floración de microalgas tóxicas', 'con la marea roja los mariscos acumulan la toxina', 'cocinar mariscos con marea roja NO elimina el veneno'],
+  vedas: ['las vedas protegen a los peces cuando se reproducen', 'la corvina tiene veda en octubre y noviembre', 'las vedas también rigen para la pesca recreativa'],
+  tallas: ['un pez chico aún no se ha reproducido', 'cada especie tiene su talla mínima legal', 'hay un máximo de piezas por jornada de pesca'],
+  amerb: ['en las áreas de manejo, sindicatos de pescadores administran sectores de costa', 'las áreas de manejo cuidan recursos como el loco y las algas', 'el loco se recuperó gracias a las áreas de manejo'],
+  'areas-protegidas': ['Chile protege más del 40 % de su mar', 'Chile tiene parques marinos en Rapa Nui y Juan Fernández', 'Chile también protege reservas costeras como Pingüino de Humboldt'],
+  pinguino: ['el pingüino de Humboldt anida en islas e islotes del norte y centro', 'el pingüino de Humboldt se alimenta de anchovetas y sardinas', 'el pingüino de Humboldt es una especie vulnerable'],
+  'ballena-azul': ['la ballena azul es el animal más grande que ha existido', 'la ballena azul llega al golfo de Corcovado a alimentarse', 'la ballena azul come toneladas de krill al día'],
+  acidificacion: ['el océano absorbe parte del CO₂ que emitimos', 'al absorber CO₂, el agua del mar se vuelve más ácida', 'la acidificación del mar afecta a choritos, ostras y locos'],
+  kelp: ['las algas pardas forman bosques submarinos', 'los bosques de huiro son refugio y comedor de muchos peces', 'la extracción del huiro está regulada'],
+  'lobo-marino': ['el lobo marino vive en toda la costa de Chile', 'está prohibido cazar o dañar al lobo marino', 'alimentar al lobo marino lo pone en peligro'],
+  licencia: ['la pesca recreativa requiere licencia', 'la licencia de pesca recreativa se obtiene en línea en Sernapesca', 'la licencia de pesca ayuda a conocer y cuidar las especies'],
+};
+const mayus = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+
 /** Formatos: rotan para que los videos no se vean todos iguales. */
 export const FORMATOS = ['completo', 'dato', 'mezcla', 'mapa', 'accion'];
 const diaN = (hoy) => Math.floor(Date.parse(hoy) / 864e5);
@@ -267,8 +290,11 @@ export function planVideo(tema, formato, hoy) {
   }
   if (formato === 'mapa' && !mapa) formato = 'dato'; // tema sin mapa: dato rápido
   if (formato === 'dato') {
-    const d = tema.datos[diaN(hoy) % tema.datos.length];
-    return { titulo: nombre(tema), temas: [tema], escenas: [portada, { tipo: 'dato', chip: c.chip, color: c.color, n: '', titulo: '¿SABÍAS QUE…?', dato: d, icono: tema.icono, texto: `¿Sabías qué? ${d}.` }, cierre] };
+    const k = diaN(hoy) % tema.datos.length;
+    const frase = SABIAS[tema.id]?.[k];
+    const d = frase ? `${mayus(frase)}.` : tema.datos[k];
+    const texto = frase ? `¿Sabías que ${frase}?` : `¿Sabías que…? ${tema.datos[k]}.`;
+    return { titulo: nombre(tema), temas: [tema], gancho: texto, escenas: [portada, { tipo: 'dato', chip: c.chip, color: c.color, n: '', titulo: '¿SABÍAS QUE…?', dato: d, icono: tema.icono, texto }, cierre] };
   }
   if (formato === 'mapa' && mapa) return { titulo: nombre(tema), temas: [tema], escenas: [portada, mapa, cierre] };
   if (formato === 'accion') return { titulo: nombre(tema), temas: [tema], escenas: [portada, accion, cierre] };
@@ -386,7 +412,7 @@ export function textoEducativo(plan, conLink, tema_musica) {
   const [t0] = plan.temas;
   const lineas = plan.temas.length > 1
     ? [`🌊 ${plan.titulo}`, '', ...plan.temas.map((t, k) => `${k + 1}. ${t.icono} ${nombre(t)}: ${t.datos[0]}`)]
-    : [`${t0.icono} ${plan.titulo}`, '', t0.narracion[0], '', ...t0.datos.map((d) => `• ${d}`), '', '¿Qué puedes hacer tú?', ...t0.accion.map((d) => `✓ ${d}`)];
+    : [`${t0.icono} ${plan.titulo}`, '', plan.gancho || t0.narracion[0], '', ...t0.datos.map((d) => `• ${d}`), '', '¿Qué puedes hacer tú?', ...t0.accion.map((d) => `✓ ${d}`)];
   const fuentes = [...new Set(plan.temas.map((t) => t.fuente.nombre))].join(' · ');
   const tags = [...new Set(plan.temas.map((t) => CAT[t.cat].tag))].join(' ');
   return [
