@@ -65,12 +65,15 @@ jobs:
           node equipo.mjs --texto "${{ steps.toca.outputs.id }}"
           node equipo.mjs --generar "${{ steps.toca.outputs.id }}" medios
 
-      - name: Guardar imágenes de prueba (no publica)
+      - name: Guardar imágenes de prueba en la rama "equipo-prueba" (no publica)
         if: steps.toca.outputs.id != '' && env.MODO == 'prueba'
-        uses: actions/upload-artifact@v4
-        with:
-          name: equipo-prueba-${{ steps.toca.outputs.id }}
-          path: medios/
+        run: |
+          ID="${{ steps.toca.outputs.id }}"
+          rm -rf /tmp/prueba && cp -r medios /tmp/prueba
+          git config user.name "marea-bot"; git config user.email "marea-bot@users.noreply.github.com"
+          git switch --orphan equipo-prueba && git rm -rf . --quiet || true
+          rm -rf medios && cp /tmp/prueba/equipo-$ID* .
+          git add equipo-$ID* && git commit -m "Prueba equipo $ID" && git push -f origin equipo-prueba
 
       - name: Subir imágenes a la rama "medios" (GitHub Pages)
         if: steps.toca.outputs.id != '' && env.MODO == 'publicar'
