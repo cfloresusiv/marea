@@ -1,0 +1,126 @@
+# Marea · Equipo recomendado (enlaces de afiliado de Mercado Libre), según equipo.json.
+# Cada 15 minutos revisa si toca un post APROBADO ("aprobado": true) y lo publica como carrusel en Instagram
+# (Facebook lo comparte solo). Si GitHub llega más de 4 horas tarde, no publica (EQUIPO_VENTANA_HORAS).
+# La historia con sticker de enlace va a mano: la API de Instagram no permite stickers. Llega un correo con los enlaces.
+name: Equipo recomendado
+
+on:
+  schedule:
+    - cron: '*/15 12-23 * * *'   # 09:00–20:59 Chile (verano)
+    - cron: '*/15 0-2 * * *'     # 21:00–23:59 Chile (verano)
+  workflow_dispatch:
+    inputs:
+      id:
+        description: 'Post de equipo.json (vacío = el que toque ahora)'
+        required: false
+        default: ''
+      modo:
+        description: 'prueba = solo genera las imágenes (artefacto), no publica'
+        type: choice
+        default: 'prueba'
+        options: ['prueba', 'publicar']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: equipo
+  cancel-in-progress: false
+
+jobs:
+  equipo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: America/Santiago
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      IG_USER_ID: ${{ vars.IG_USER_ID || '17841475167456968' }}
+      IG_API_BASE: ${{ vars.IG_API_BASE || 'https://graph.instagram.com' }}
+      PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      MODO: ${{ github.event.inputs.modo || 'publicar' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ¿Toca publicar?
+        id: toca
+        run: |
+          if [ -n "${{ github.event.inputs.id }}" ]; then echo "id=${{ github.event.inputs.id }}" >> "$GITHUB_OUTPUT"; echo "Elegido a mano: ${{ github.event.inputs.id }}"
+          else node equipo.mjs --pendiente; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.toca.outputs.id != ''
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Instalar dependencias
+        if: steps.toca.outputs.id != ''
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+
+      - name: Generar el carrusel
+        if: steps.toca.outputs.id != ''
+        run: |
+          node equipo.mjs --texto "${{ steps.toca.outputs.id }}"
+          node equipo.mjs --generar "${{ steps.toca.outputs.id }}" medios
+
+      - name: Guardar imágenes de prueba (no publica)
+        if: steps.toca.outputs.id != '' && env.MODO == 'prueba'
+        uses: actions/upload-artifact@v4
+        with:
+          name: equipo-prueba-${{ steps.toca.outputs.id }}
+          path: medios/
+
+      - name: Subir imágenes a la rama "medios" (GitHub Pages)
+        if: steps.toca.outputs.id != '' && env.MODO == 'publicar'
+        run: |
+          ID="${{ steps.toca.outputs.id }}"
+          rm -rf /tmp/equipo && cp -r medios /tmp/equipo
+          git config user.name "marea-bot"; git config user.email "marea-bot@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch origin medios && git switch -f -C medios origin/medios
+            cp /tmp/equipo/equipo-$ID-* .
+            git add equipo-$ID-*
+            git commit -m "Equipo $ID" || true
+            git push origin medios && break
+            sleep 10
+          done
+          git switch -f main
+          for f in /tmp/equipo/equipo-$ID-*.jpg; do
+            u="$PUBLIC_URL/$(basename "$f")"
+            for j in $(seq 1 40); do [ "$(curl -s -o /dev/null -w '%{http_code}' "$u")" = 200 ] && break; sleep 15; done
+          done
+
+      - name: Publicar en Instagram
+        if: steps.toca.outputs.id != '' && env.MODO == 'publicar'
+        run: |
+          rm -rf medios && cp -r /tmp/equipo medios
+          node equipo.mjs --publicar "${{ steps.toca.outputs.id }}" medios
+
+      - name: Guardar el resultado y avisar por correo
+        if: always() && steps.toca.outputs.id != '' && env.MODO == 'publicar'
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          CORREO_AVISO: ${{ secrets.CORREO_AVISO }}
+        run: |
+          ID="${{ steps.toca.outputs.id }}"; F="medios/resultado-equipo-$ID.json"
+          [ -f "$F" ] || exit 0
+          cp "$F" /tmp/
+          for i in 1 2 3 4 5; do
+            git fetch origin medios && git switch -f -C medios origin/medios
+            cp "/tmp/resultado-equipo-$ID.json" . && git add "resultado-equipo-$ID.json"
+            git commit -m "Resultado equipo $ID" || true
+            git push origin medios && break
+            sleep 10
+          done
+          [ -n "$GMAIL_USER" ] && [ -n "$GMAIL_APP_PASSWORD" ] || exit 0
+          export PARA="${CORREO_AVISO:-$GMAIL_USER}"
+          node -e "
+            const r=require('/tmp/resultado-equipo-$ID.json'); const c=r.correo;
+            const b64=(x)=>Buffer.from(x,'utf8').toString('base64');
+            const msg=['From: Marea <'+process.env.GMAIL_USER+'>','To: '+process.env.PARA,'Subject: =?UTF-8?B?'+b64(c.asunto)+'?=','MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',b64(c.texto).replace(/.{76}/g,'\$&\r\n')].join('\r\n');
+            require('fs').writeFileSync('/tmp/correo.eml',msg);"
+          curl -sS --ssl-reqd --url 'smtps://smtp.gmail.com:465' --user "$GMAIL_USER:$GMAIL_APP_PASSWORD" \
+            --mail-from "$GMAIL_USER" --mail-rcpt "$PARA" --upload-file /tmp/correo.eml && echo "Correo enviado"

@@ -32,7 +32,7 @@ function cargarEnv() {
   }
 }
 cargarEnv();
-const cfg = {
+export const cfg = {
   // tolera espacios, saltos de línea, comillas o el prefijo IG_ACCESS_TOKEN= al pegar el secreto
   igToken: (process.env.IG_ACCESS_TOKEN || '').trim().replace(/^IG_ACCESS_TOKEN=/, '').replace(/^["']|["']$/g, '').replace(/\s+/g, ''),
   igUserId: process.env.IG_USER_ID || '',
@@ -67,7 +67,7 @@ const resultados = []; // { tipo, archivo, estado: 'publicado'|'ya estaba'|'erro
 const horaChile = () => new Date().toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false });
 { const push = resultados.push.bind(resultados); resultados.push = (...r) => push(...r.map((x) => (x.estado === 'ya estaba' ? x : { hora: horaChile(), ...x }))); }
 let resultadoPrevio = null; // resultado ya publicado hoy por una corrida anterior (para conservar horas y enlaces)
-async function enlace(id) {
+export async function enlace(id) {
   try {
     const r = await fetch(`${cfg.igBase}/${cfg.ver}/${id}?fields=permalink&access_token=${encodeURIComponent(cfg.igToken)}`).then((x) => x.json());
     return r.permalink || '';
@@ -237,7 +237,7 @@ export function parsearParte(texto) {
 }
 
 // ---------- 2. generar imágenes ----------
-const PEZ = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><path d="M30 38 Q45 22 66 38 Q45 54 30 38Z" fill="#fff"/><path d="M30 38 L18 29 L18 47Z" fill="#fff"/><circle cx="58" cy="35" r="2.6" fill="#0b5fd6"/><path d="M14 62 Q27 52 40 60 T66 60 T88 56" stroke="#bfe6ff" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`;
+export const PEZ = (s) => `<svg width="${s}" height="${s}" viewBox="0 0 100 100"><path d="M30 38 Q45 22 66 38 Q45 54 30 38Z" fill="#fff"/><path d="M30 38 L18 29 L18 47Z" fill="#fff"/><circle cx="58" cy="35" r="2.6" fill="#0b5fd6"/><path d="M14 62 Q27 52 40 60 T66 60 T88 56" stroke="#bfe6ff" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`;
 const esc = (s = '') => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function lienzo(inner) {
@@ -430,7 +430,7 @@ export function textoTip(tip, conLink) {
 }
 
 // ---------- 4. publicar ----------
-async function graph(url, params) {
+export async function graph(url, params) {
   const res = await fetch(url, { method: 'POST', body: new URLSearchParams(params) });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || json.error) throw new Error(`${url.replace(/access_token=[^&]+/, '')} → ${JSON.stringify(json.error || json)}`);
@@ -529,7 +529,7 @@ const fechaChile = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone
 // Huella del tipo de contenido, no del dato del día: "🏖️ Parte de hoy en Playa Ritoque" (sin el índice ni las condiciones,
 // que cambian si se vuelve a leer el parte). Así un relanzamiento el mismo día no duplica el reel.
 // Los tutoriales comparten el inicio "📲 Cómo usar Marea:", así que en ellos la huella incluye el título.
-const huella = (txt = '') => {
+export const huella = (txt = '') => {
   const t = txt.replace(/\s+/g, ' ').trim();
   const base = /^📲 Cómo usar Marea:/.test(t) ? txt.split('\n')[0].trim() : t.split(':')[0];
   return base.replace(/[0-9]/g, '').slice(0, 45);
@@ -876,7 +876,7 @@ async function main() {
 
 // Con un token de Facebook (EAA…) el ID de Instagram es el de la "cuenta comercial" vinculada a la página,
 // distinto del que muestra la configuración con inicio de sesión de Instagram. Lo buscamos solos.
-async function resolverCuentaFacebook() {
+export async function resolverCuentaFacebook() {
   if (!cfg.igToken.startsWith('EAA')) return;
   const get = async (ruta) => {
     const r = await fetch(`https://graph.facebook.com/${cfg.ver}/${ruta}${ruta.includes('?') ? '&' : '?'}access_token=${encodeURIComponent(cfg.igToken)}`);

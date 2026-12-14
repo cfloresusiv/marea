@@ -44,6 +44,14 @@ Todo sale de datos reales de marea.usiv.cl: parte del día, fichas de especies y
 Se configura en `.env` o en las variables del repositorio: `TIP_DAYS`, `ESPECIE_DIAS`, `NORMATIVA_DIAS` (0 = domingo … 6 = sábado).
 Si falla la lectura de especies, el parte del día igual se publica.
 
+## Equipo recomendado (enlaces de afiliado de Mercado Libre)
+
+`equipo.json` tiene las publicaciones de equipo por especie, con fecha y hora de Chile. El flujo **Equipo recomendado** (`equipo.yml`) revisa cada 15 minutos y publica en Instagram, como carrusel, solo los posts con `"aprobado": true` (Facebook lo comparte solo). Si GitHub llega más de 4 horas tarde, no publica.
+
+- Cada texto lleva el aviso de afiliado y los enlaces.
+- La **historia con sticker de enlace** va a mano: la API de Instagram no permite stickers. Al publicar llega un correo con los enlaces y los pasos.
+- Para probar sin publicar: Actions → *Equipo recomendado* → Run workflow → `modo: prueba` (deja las imágenes como artefacto). Localmente: `node equipo.mjs --texto corvina` o `node equipo.mjs --generar corvina salida`.
+
 ## Dos instalaciones sin duplicados
 
 Puedes tenerlo instalado en **GitHub Actions y en tu servidor a la vez** (o en dos servidores). Antes de cada publicación, el programa **revisa en Instagram** lo publicado hoy:

@@ -1,0 +1,98 @@
+{
+ "nota": "Publicaciones de equipo recomendado (enlaces de afiliado de Mercado Libre). Solo sale lo que tiene \"aprobado\": true, en su fecha y hora de Chile. Precios vistos el 2026-12-14.",
+ "aviso": "🔗 Enlaces de afiliado en nuestra historia de hoy y en la destacada Equipo. Si compras desde ahí, Marea recibe una comisión de Mercado Libre y a ti no te cuesta más.",
+ "posts": [
+  {
+   "id": "robalo",
+   "fecha": "2026-12-14",
+   "hora": "17:30",
+   "aprobado": false,
+   "emoji": "🎣",
+   "especie": "Róbalo",
+   "titulo": "Regalo para el que sale por róbalo",
+   "productos": [
+    { "nombre": "Caña de spinning 5 a 25 g", "precio": "$29.990", "enlace": "https://meli.la/1yxbv8t", "porque": "Liviana, para lanzar cucharas y vinilos" },
+    { "nombre": "Cuchara Pokee 15 g", "precio": "$4.490", "enlace": "https://meli.la/1euqyPP", "porque": "Un clásico para el róbalo en la desembocadura" }
+   ],
+   "texto": "Regalo para el que sale por róbalo 🎄🎣\n\nUn equipo liviano, de los que se disfrutan:\n• Caña de spinning de 5 a 25 g (la vimos en $29.990)\n• Cuchara Pokee de 15 g ($4.490), para tirar en la desembocadura al atardecer\n\nCon eso ya tiene para estrenar en las vacaciones.",
+   "hashtags": "#robalo #spinning #regalodenavidad #pescachile"
+  },
+  {
+   "id": "corvina",
+   "fecha": "2026-12-15",
+   "hora": "19:30",
+   "aprobado": false,
+   "emoji": "🎣",
+   "especie": "Corvina",
+   "titulo": "Equipo de surfcasting para corvina",
+   "productos": [
+    { "nombre": "Caña Okuma Fulcrum 3,60 m", "precio": "$28.990", "enlace": "https://meli.la/1W9tMgK", "porque": "Largo justo para lanzar pasada la rompiente" },
+    { "nombre": "Carrete Blue Fox Ranco 5000", "precio": "$26.991", "enlace": "https://meli.la/17SBM84", "porque": "Tamaño para lance largo y línea gruesa" },
+    { "nombre": "Plomo pirámide 110 g", "precio": "$3.190", "enlace": "https://meli.la/2fVYchZ", "porque": "Se clava en la arena y la carnada no se mueve" }
+   ],
+   "texto": "¿No sabes qué regalarle al pescador de la casa esta Navidad? 🎄🎣\n\nUn equipo de surfcasting para corvina, sin gastar una fortuna:\n• Caña Okuma Fulcrum de 3,60 m (la vimos en $28.990)\n• Carrete Blue Fox Ranco 5000 ($26.991)\n• Plomo pirámide de 110 g ($3.190), para que la carnada no se mueva en la rompiente\n\nTodo junto queda bajo $60 mil. Si lo compras para regalo, revisa la fecha de entrega antes de pagar.",
+   "hashtags": "#corvina #surfcasting #regalodenavidad #pescachile"
+  },
+  {
+   "id": "sierra",
+   "fecha": "2026-12-17",
+   "hora": "13:00",
+   "aprobado": false,
+   "emoji": "🐟",
+   "especie": "Sierra",
+   "titulo": "Para el que va por sierra este verano",
+   "productos": [
+    { "nombre": "10 líderes de acero 30 cm", "precio": "$6.655", "enlace": "https://meli.la/1Ump1rZ", "porque": "La sierra tiene dientes y corta el nylon" },
+    { "nombre": "2 jigs Bad Fish 60 g", "precio": "$6.999", "enlace": "https://meli.la/2XXtUPy", "porque": "Para lanzar lejos y recoger rápido" }
+   ],
+   "texto": "Para el que va por sierra este verano 🎄🐟\n\nLa sierra tiene dientes y corta el nylon, así que dos cosas no pueden faltar:\n• 10 líderes de acero de 30 cm (los vimos en $6.655)\n• 2 jigs Bad Fish de 60 g ($6.999)\n\nUn regalo chico que se usa todo el verano.",
+   "hashtags": "#sierra #jigging #regalodenavidad #pescachile"
+  },
+  {
+   "id": "cabinza",
+   "fecha": "2026-12-20",
+   "hora": "12:30",
+   "aprobado": false,
+   "emoji": "🎁",
+   "especie": "Cabinza",
+   "titulo": "Kit para cabinza bajo $11 mil",
+   "productos": [
+    { "nombre": "5 flotadores chicos", "precio": "$3.990", "enlace": "https://meli.la/2TBu5ee", "porque": "Para dejar la carnada en la espuma" },
+    { "nombre": "10 anzuelos n.º 4", "precio": "$2.590", "enlace": "https://meli.la/2z3xxuo", "porque": "Medida justa para la boca de la cabinza" },
+    { "nombre": "25 plomos oliva", "precio": "$3.690", "enlace": "https://meli.la/2GuiRgC", "porque": "Corren por la línea y no se enredan en la roca" }
+   ],
+   "texto": "¿Amigo secreto pescador? Con menos de $11 mil se arma un kit para cabinza 🎁\n\n• 5 flotadores chicos ($3.990)\n• 10 anzuelos n.º 4 ($2.590)\n• 25 plomos oliva ($3.690)\n\nFlotador en la espuma, al lado de las rocas, y a esperar la picada.",
+   "hashtags": "#cabinza #pescaderoca #amigosecreto #pescachile"
+  },
+  {
+   "id": "ultimo-minuto",
+   "fecha": "2026-12-22",
+   "hora": "13:00",
+   "aprobado": false,
+   "emoji": "⏰",
+   "especie": "Pejerrey y jurel",
+   "titulo": "Regalos de último minuto para pescadores",
+   "productos": [
+    { "nombre": "Armada para pejerrey", "precio": "$2.990", "enlace": "https://meli.la/2iWpswB", "porque": "Lista para amarrar, ideal para pescar con niños" },
+    { "nombre": "Sabiki para jurel", "precio": "$7.115", "enlace": "https://meli.la/1eg1yiY", "porque": "Varios anzuelos con pluma para cuando entra el cardumen" }
+   ],
+   "texto": "Regalos de último minuto para pescadores 🎄⏰\n\n• Armada para pejerrey ($2.990): lista para amarrar, ideal para pescar con niños\n• Sabiki para jurel ($7.115): varios anzuelos con pluma para cuando entra el cardumen\n\nAntes de comprar, revisa en la publicación si llega antes del 24.",
+   "hashtags": "#pejerrey #jurel #regalodenavidad #pescachile"
+  },
+  {
+   "id": "lenguado",
+   "fecha": "2026-12-29",
+   "hora": "19:30",
+   "aprobado": false,
+   "emoji": "🐟",
+   "especie": "Lenguado",
+   "titulo": "Spinning para lenguado",
+   "productos": [
+    { "nombre": "Caña Okuma Silverside 2,7 m, 20 a 50 g", "precio": "$29.990", "enlace": "https://meli.la/1QVXSLe", "porque": "Spinning de orilla con margen para vinilos pesados" },
+    { "nombre": "Vinilo 9 cm, 32 g", "precio": "$8.500", "enlace": "https://meli.la/1iGKJvS", "porque": "Recogido lento, tocando la arena" }
+   ],
+   "texto": "¿Te regalaron plata para Navidad? El lenguado se pesca con spinning y vinilo pegado al fondo 🐟\n\n• Caña Okuma Silverside de 2,7 m, 20 a 50 g ($29.990)\n• Vinilo de 9 cm y 32 g ($8.500)\n\nRecogido lento, tocando arena, y paciencia.",
+   "hashtags": "#lenguado #spinning #pescachile #pescadeorilla"
+  }
+ ]
+}
