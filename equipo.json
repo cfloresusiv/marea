@@ -21,7 +21,7 @@
    "id": "corvina",
    "fecha": "2026-12-15",
    "hora": "19:30",
-   "aprobado": false,
+   "aprobado": true,
    "emoji": "🎣",
    "especie": "Corvina",
    "titulo": "Equipo de surfcasting para corvina",
