@@ -20,6 +20,7 @@ Los cron de GitHub Actions **no son puntuales**: el 30-11-2026 llegaron con unas
 - **07:00 de Chile:** pide a GitHub ejecutar *Parte diario Marea*.
 - **07:30:** si `resultado-HOY.json` todavía no dice `"ok": true`, lo pide de nuevo (no duplica: el robot revisa lo ya publicado).
 - Apenas arranca, el robot manda un **correo de aviso** con la hora estimada de publicación (unos 8 minutos después). Al terminar llega el correo de siempre con los enlaces.
+- **Equipo recomendado:** cada media hora entre 09:00 y 23:59 revisa `equipo.json`. Si hay un post aprobado para esa hora que aún no salió, dispara *Equipo recomendado* (`equipo.yml`) con ese post. Lo intenta hasta 4 horas después de la hora del post.
 - Los cron de GitHub (07:40, 08:25 y 09:05) quedan **de respaldo**. Si GitHub los entrega fuera de 06:00–12:00 (Chile), no publican: así nunca sale el parte de la mañana en la noche.
 
 Configuración (una vez): crea un token en GitHub → Settings → Developer settings → Fine-grained tokens, solo para el repo `cfloresusiv/marea`, con el permiso **Actions: Read and write**. Guárdalo en Cloudflare → Workers → `marea-reloj` → Settings → Variables and Secrets → **Add → Secret**, con el nombre `GH_TOKEN`. Comprueba en https://marea-reloj.cflores-ing.workers.dev que diga `"tokenConfigurado": true`.
@@ -46,7 +47,7 @@ Si falla la lectura de especies, el parte del día igual se publica.
 
 ## Equipo recomendado (enlaces de afiliado de Mercado Libre)
 
-`equipo.json` tiene las publicaciones de equipo por especie, con fecha y hora de Chile. El flujo **Equipo recomendado** (`equipo.yml`) revisa cada 15 minutos y publica en Instagram, como carrusel, solo los posts con `"aprobado": true` (Facebook lo comparte solo). Si GitHub llega más de 4 horas tarde, no publica.
+`equipo.json` tiene las publicaciones de equipo por especie, con fecha y hora de Chile. `marea-reloj` dispara el flujo **Equipo recomendado** (`equipo.yml`) a la hora de cada post, y los cron de GitHub cada 15 minutos quedan de respaldo. Publica en Instagram, como carrusel, solo los posts con `"aprobado": true` (Facebook lo comparte solo). Si GitHub llega más de 4 horas tarde, no publica.
 
 - Cada texto lleva el aviso de afiliado y los enlaces.
 - La **historia con sticker de enlace** va a mano: la API de Instagram no permite stickers. Al publicar llega un correo con los enlaces y los pasos.

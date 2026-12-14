@@ -6,6 +6,8 @@
  * "Parte diario Marea" (publicar.yml) a la hora; los cron de GitHub quedan de respaldo.
  *
  * - 07:00 Chile: dispara la publicación.
+ * - Cada media hora de 09:00 a 23:59: si equipo.json tiene un post aprobado para esa hora y aún no salió,
+ *   dispara "Equipo recomendado" (equipo.yml) con ese post.
  * - 07:30 Chile: si resultado-HOY.json todavía no dice "ok": true, la dispara otra vez
  *   (el robot no duplica: revisa en Instagram lo ya publicado).
  * Chile cambia de horario, por eso hay cron en dos horas UTC y el código revisa la hora local.
@@ -41,6 +43,27 @@ async function dispararFlujo(env, flujo, inputs) {
   if (r.status !== 204) throw new Error(`GitHub respondió ${r.status}: ${(await r.text()).slice(0, 300)}`);
 }
 
+// Equipo recomendado (equipo.json): publica a la hora el post APROBADO que toque. Revisa cada media hora
+// entre las 09:00 y las 23:59 de Chile y lo dispara hasta 4 horas después de su hora si aún no salió.
+const EQUIPO_JSON = `https://raw.githubusercontent.com/${REPO}/main/equipo.json`;
+const EQUIPO_VENTANA_MIN = 240;
+async function equipoPendiente(t) {
+  const r = await fetch(`${EQUIPO_JSON}?t=${Date.now()}`, { cf: { cacheTtl: 0 } });
+  if (!r.ok) throw new Error(`equipo.json respondió ${r.status}`);
+  const { posts = [] } = await r.json();
+  const hoy = fechaChile(t);
+  const ahora = horaChile(t) * 60 + minutoChile(t);
+  for (const p of posts) {
+    if (p.aprobado !== true || p.fecha !== hoy) continue;
+    const [hh, mm] = String(p.hora).split(':').map(Number);
+    const atraso = ahora - (hh * 60 + mm);
+    if (atraso < 0 || atraso > EQUIPO_VENTANA_MIN) continue;
+    if (await yaPublicado(`equipo-${p.id}`)) continue;
+    return p.id;
+  }
+  return '';
+}
+
 async function disparar(env) {
   if (!env.GH_TOKEN) throw new Error('Falta el secreto GH_TOKEN');
   const r = await fetch(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
@@ -54,7 +77,14 @@ async function disparar(env) {
 export default {
   async scheduled(ev, env, ctx) {
     const t = new Date(ev.scheduledTime);
-    if (horaChile(t) === 20) { // Marea Educa: el flujo decide si hoy toca (EDUCA_DIAS)
+    if (horaChile(t) >= 9) { // Equipo recomendado: solo si hay un post aprobado para esta hora
+      ctx.waitUntil(equipoPendiente(t).then(async (id) => {
+        if (!id) return;
+        await dispararFlujo(env, 'equipo.yml', { id, modo: 'publicar' });
+        console.log(`reloj: equipo ${id} disparado`);
+      }).catch((e) => console.log('reloj equipo:', e.message)));
+    }
+    if (horaChile(t) === 20 && minutoChile(t) < 30) { // Marea Educa: el flujo decide si hoy toca (EDUCA_DIAS)
       ctx.waitUntil(dispararFlujo(env, 'educativo.yml').then(() => console.log('reloj: Marea Educa disparado')));
       return;
     }
@@ -86,7 +116,7 @@ export default {
       servicio: 'marea-reloj',
       tokenConfigurado: Boolean(env.GH_TOKEN),
       horaChile: `${String(horaChile(ahora)).padStart(2, '0')}:${String(minutoChile(ahora)).padStart(2, '0')}`,
-      dispara: '07:00 parte del día (reintento 07:30) · 20:00 Marea Educa · hora de Chile',
+      dispara: '07:00 parte del día (reintento 07:30) · 20:00 Marea Educa · equipo recomendado a su hora (equipo.json) · hora de Chile',
     }, null, 2), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
   },
 };
