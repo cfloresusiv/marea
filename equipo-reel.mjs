@@ -87,7 +87,7 @@ function htmlEscena(p, e, k) {
   }
   return `<div class="esc" id="e${k}" data-tipo="cierre">
     <div class="chip ml">CÓMPRALO EN MERCADO LIBRE</div>
-    <h1 class="h1c">Todo por menos de<b>$${esc(bajoTotal(p.productos))}</b></h1>
+    <h1 class="h1c">${p.reel?.cierreTitulo ? `${esc(p.reel.cierreTitulo[0])}<b>${esc(p.reel.cierreTitulo[1])}</b>` : `Todo por menos de<b>$${esc(bajoTotal(p.productos))}</b>`}</h1>
     <div class="qrs">${p.productos.map((x) => `<div class="mini">${x.foto ? `<img src="${x.foto}">` : `<span>${p.emoji || '🎣'}</span>`}<div class="qrimg">${x.qr}</div><b>${esc(x.precio)}</b></div>`).join('')}</div>
     <div class="aviso">${esc(AVISO)}</div>
     <div class="marca"><b>marea.usiv.cl</b></div></div>`;
@@ -239,12 +239,12 @@ export async function generarReel(id, dir) {
     }
     const mudo = path.join(tmp, 'mudo.mp4');
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', path.join(frames, 'f%05d.jpg'), '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', mudo]);
-    const archivo = `equipo-${id}.mp4`;
+    const archivo = `equipo-${id}-reel.mp4`;
     const musica = await audio.musicaDelDia(p.fecha, log);
     audio.mezclar(mudo, path.join(dir, archivo), voces, musica, log);
     const fotos = p.productos.filter((x) => x.foto).length;
     log(`Reel listo: ${archivo} (${total.toFixed(1)} s · fotos ${fotos}/${p.productos.length})`);
-    const post = { id, archivo, reel: true, fotos, guion: es.map((e) => e.texto), ig: textoReel(p, musica?.tema, datos.aviso) };
+    const post = { id, archivo, reel: true, fotos, guion: es.map((e) => e.texto), ig: textoReel(p, musica?.tema, datos.avisoReel || datos.aviso) };
     fs.writeFileSync(path.join(dir, `equipo-${id}-reel.json`), JSON.stringify(post, null, 1));
     return post;
   } finally {

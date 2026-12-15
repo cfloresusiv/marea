@@ -131,7 +131,8 @@ async function publicar(id, outDir) {
   if (p.aprobado !== true && !process.argv.includes('--forzar')) throw new Error(`El post "${id}" no está aprobado en equipo.json`);
   const pp = await import('./publicar-parte.mjs');
   const { cfg } = pp;
-  const post = JSON.parse(fs.readFileSync(path.join(outDir, `equipo-${id}.json`), 'utf8'));
+  const archReel = path.join(outDir, `equipo-${id}-reel.json`);
+  const post = JSON.parse(fs.readFileSync(fs.existsSync(archReel) ? archReel : path.join(outDir, `equipo-${id}.json`), 'utf8'));
   const hoy = new Date().toLocaleDateString('sv-SE', { timeZone: TZ });
   const salida = { fecha: hoy, id, ok: false };
   try {
@@ -145,6 +146,14 @@ async function publicar(id, outDir) {
     if (previo && !process.argv.includes('--forzar')) {
       Object.assign(salida, { ok: true, estado: 'ya estaba', link: previo.permalink });
       log('Ya estaba publicado, lo salto:', previo.permalink);
+    } else if (post.reel) {
+      // Reel: video con voz, fotos y QR (Facebook lo comparte solo desde Instagram)
+      const { id: cont } = await pp.graph(`${base}/media`, { media_type: 'REELS', video_url: `${cfg.publicUrl}/${post.archivo}`, caption: post.ig, share_to_feed: 'true', thumb_offset: process.env.PORTADA_MS || '1500', access_token: cfg.igToken });
+      await esperarListo(pp, cont, 60, 5000);
+      const pub = await pp.graph(`${base}/media_publish`, { creation_id: cont, access_token: cfg.igToken });
+      const hora = new Date().toLocaleTimeString('es-CL', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+      Object.assign(salida, { ok: true, estado: 'publicado', formato: 'reel', igId: pub.id, hora, link: await pp.enlace(pub.id) });
+      log('Reel publicado:', pub.id);
     } else {
       const hijos = [];
       for (const a of post.archivos) {
@@ -167,7 +176,7 @@ async function publicar(id, outDir) {
   salida.correo = {
     asunto: salida.ok ? `Marea · equipo ${p.especie} publicado${salida.hora ? ' a las ' + salida.hora : ''}: falta la historia con enlace` : `Marea · no se pudo publicar el equipo de ${p.especie} ⚠️`,
     texto: [
-      salida.ok ? `✅ Carrusel "${p.titulo}" en Instagram ${salida.link || ''}` : `❌ ${salida.error}`,
+      salida.ok ? `✅ ${post.reel ? 'Reel' : 'Carrusel'} "${p.titulo}" en Instagram ${salida.link || ''}` : `❌ ${salida.error}`,
       salida.ok ? '📘 Facebook lo comparte solo desde Instagram.' : '',
       '', '———', '📱 HISTORIA CON ENLACE (a mano, la API no permite stickers de enlace):',
       '1. Instagram → + → Historia → elige la imagen de un producto (abajo) o comparte el carrusel.',
@@ -175,7 +184,7 @@ async function publicar(id, outDir) {
       '3. Escribe en la historia: "Enlace de afiliado".',
       '4. Publica y agrégala a la destacada "Equipo".',
       '', 'Enlaces:', historias,
-      '', 'Imágenes:', ...post.archivos.map((a) => `${cfg.publicUrl}/${a}`),
+      '', post.reel ? 'Video:' : 'Imágenes:', ...(post.reel ? [`${cfg.publicUrl}/${post.archivo}`] : post.archivos.map((a) => `${cfg.publicUrl}/${a}`)),
       '', '———', 'Texto publicado:', '', post.ig,
     ].join('\n'),
   };

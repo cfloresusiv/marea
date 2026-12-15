@@ -1,5 +1,5 @@
 # Marea · Equipo recomendado (enlaces de afiliado de Mercado Libre), según equipo.json.
-# Cada 15 minutos revisa si toca un post APROBADO ("aprobado": true) y lo publica como carrusel en Instagram
+# Cada 15 minutos revisa si toca un post APROBADO ("aprobado": true) y lo publica como reel en Instagram
 # (Facebook lo comparte solo). Si GitHub llega más de 4 horas tarde, no publica (EQUIPO_VENTANA_HORAS).
 # La historia con sticker de enlace va a mano: la API de Instagram no permite stickers. Llega un correo con los enlaces.
 name: Equipo recomendado
@@ -20,7 +20,7 @@ on:
         default: 'prueba'
         options: ['prueba', 'publicar']
       formato:
-        description: 'reel = video con voz, fotos y QR (solo prueba por ahora) · carrusel = imágenes'
+        description: 'reel = video con voz, fotos y QR · carrusel = imágenes'
         type: choice
         default: 'reel'
         options: ['reel', 'carrusel']
@@ -43,7 +43,7 @@ jobs:
       IG_API_BASE: ${{ vars.IG_API_BASE || 'https://graph.instagram.com' }}
       PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
       MODO: ${{ github.event.inputs.modo || 'publicar' }}
-      FORMATO: ${{ (github.event.inputs.modo || 'publicar') == 'prueba' && github.event.inputs.formato || 'carrusel' }}
+      FORMATO: ${{ github.event.inputs.formato || 'reel' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -108,7 +108,8 @@ jobs:
             sleep 10
           done
           git switch -f main
-          for f in /tmp/equipo/equipo-$ID-*.jpg; do
+          for f in /tmp/equipo/equipo-$ID-*.jpg /tmp/equipo/equipo-$ID-*.mp4; do
+            [ -f "$f" ] || continue
             u="$PUBLIC_URL/$(basename "$f")"
             for j in $(seq 1 40); do [ "$(curl -s -o /dev/null -w '%{http_code}' "$u")" = 200 ] && break; sleep 15; done
           done

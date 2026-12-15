@@ -11,9 +11,9 @@
    "especie": "Róbalo",
    "titulo": "Regalo para el que sale por róbalo",
    "productos": [
-    { "nombre": "Caña de spinning 5 a 25 g", "precio": "$29.990", "enlace": "https://meli.la/1yxbv8t", "porque": "Liviana, para lanzar cucharas y vinilos" },
-    { "nombre": "Cuchara Pokee 15 g", "precio": "$4.490", "enlace": "https://meli.la/1euqyPP", "porque": "Un clásico para el róbalo en la desembocadura" }
-   ],
+     { "nombre": "Caña de spinning 5 a 25 g", "precio": "$29.990", "enlace": "https://meli.la/1yxbv8t", "porque": "Liviana, para lanzar cucharas y vinilos" },
+     { "nombre": "Cuchara Pokee 15 g", "precio": "$4.490", "enlace": "https://meli.la/1euqyPP", "porque": "Un clásico para el róbalo en la desembocadura" }
+    ],
    "texto": "Regalo para el que sale por róbalo 🎄🎣\n\nUn equipo liviano, de los que se disfrutan:\n• Caña de spinning de 5 a 25 g (la vimos en $29.990)\n• Cuchara Pokee de 15 g ($4.490), para tirar en la desembocadura al atardecer\n\nCon eso ya tiene para estrenar en las vacaciones.",
    "hashtags": "#robalo #spinning #regalodenavidad #pescachile"
   },
@@ -26,16 +26,13 @@
    "especie": "Corvina",
    "titulo": "Equipo de surfcasting para corvina",
    "productos": [
-    { "nombre": "Caña Okuma Fulcrum 3,60 m", "precio": "$28.990", "enlace": "https://meli.la/1W9tMgK",
-   "voz": "Primero, la caña Okuma Fulcrum de tres sesenta, para mandar el lance pasada la rompiente. ¡Solo 28.990 pesos!", "porque": "Largo justo para lanzar pasada la rompiente" },
-    { "nombre": "Carrete Blue Fox Ranco 5000", "precio": "$26.991", "enlace": "https://meli.la/17SBM84",
-   "voz": "Súmale el carrete Blue Fox Ranco 5000: lance largo y línea gruesa. ¡26.991 pesos!", "porque": "Tamaño para lance largo y línea gruesa" },
-    { "nombre": "Plomo pirámide 110 g", "precio": "$3.190", "enlace": "https://meli.la/2fVYchZ",
-   "voz": "Y el infaltable: plomo pirámide de 110 gramos, para que la carnada se quede quietita. ¡Apenas 3.190!", "porque": "Se clava en la arena y la carnada no se mueve" }
-   ],
+     { "nombre": "Caña Okuma Fulcrum 3,60 m", "precio": "$28.990", "enlace": "https://meli.la/1W9tMgK", "voz": "Primero, la caña Okuma Fulcrum de tres sesenta, para mandar el lance pasada la rompiente. ¡Solo 28.990 pesos!", "porque": "Largo justo para lanzar pasada la rompiente" },
+     { "nombre": "Carrete Blue Fox Ranco 5000", "precio": "$26.991", "enlace": "https://meli.la/17SBM84", "voz": "Súmale el carrete Blue Fox Ranco 5000: lance largo y línea gruesa. ¡26.991 pesos!", "porque": "Tamaño para lance largo y línea gruesa" },
+     { "nombre": "Plomo pirámide 110 g", "precio": "$3.190", "enlace": "https://meli.la/2fVYchZ", "voz": "Y el infaltable: plomo pirámide de 110 gramos, para que la carnada se quede quietita. ¡Apenas 3.190!", "porque": "Se clava en la arena y la carnada no se mueve" }
+    ],
    "texto": "¿No sabes qué regalarle al pescador de la casa esta Navidad? 🎄🎣\n\nUn equipo de surfcasting para corvina, sin gastar una fortuna:\n• Caña Okuma Fulcrum de 3,60 m (la vimos en $28.990)\n• Carrete Blue Fox Ranco 5000 ($26.991)\n• Plomo pirámide de 110 g ($3.190), para que la carnada no se mueva en la rompiente\n\nTodo junto queda bajo $60 mil. Si lo compras para regalo, revisa la fecha de entrega antes de pagar.",
-   "hashtags": "#corvina #surfcasting #regalodenavidad #pescachile"
-   ,"reel": {
+   "hashtags": "#corvina #surfcasting #regalodenavidad #pescachile",
+   "reel": {
     "gancho": ["¿Vas por corvina", "a Ritoque?"],
     "voz": {
      "gancho": "¡Atención, pescador! ¿Vas por corvina a Ritoque? No salgas sin estas joyitas de Mercado Libre.",
@@ -43,6 +40,28 @@
     },
     "texto": "¿Vas por corvina a Ritoque? 🎣 No te olvides de esto, todo en Mercado Libre:\n\n• Caña Okuma Fulcrum de 3,60 m ($28.990)\n• Carrete Blue Fox Ranco 5000 ($26.991)\n• Plomo pirámide de 110 g ($3.190)\n\nTodo por menos de $60 mil, y también sirve de regalo de Navidad 🎄"
    }
+  },
+  {
+   "id": "robalo-reel",
+   "fecha": "2026-12-16",
+   "hora": "13:00",
+   "aprobado": false,
+   "emoji": "🎣",
+   "especie": "Róbalo",
+   "titulo": "Regalo para el que sale por róbalo",
+   "productos": [
+     { "nombre": "Caña de spinning 5 a 25 g", "precio": "$29.990", "enlace": "https://meli.la/1yxbv8t", "porque": "Liviana, para lanzar cucharas y vinilos", "voz": "Una caña de spinning de 5 a 25 gramos, liviana, para lanzar cucharas y vinilos todo el día. 29.990 pesos." },
+     { "nombre": "Cuchara Pokee 15 g", "precio": "$4.490", "enlace": "https://meli.la/1euqyPP", "porque": "Un clásico para el róbalo en la desembocadura", "voz": "Y una cuchara Pokee de 15 gramos, un clásico para tirar en la desembocadura. 4.490 pesos." }
+    ],
+   "reel": {
+    "gancho": ["El atardecer en", "la desembocadura"],
+    "voz": {
+     "gancho": "¿Conoces a alguien que vive para el atardecer en la desembocadura? Este es su regalo de Navidad, y está en Mercado Libre.",
+     "cierre": "¡Todo por menos de 35 lucas! Escanea el código y regálaselo desde Mercado Libre."
+    },
+    "texto": "¿Conoces a alguien que vive para el atardecer en la desembocadura? 🌅🎣 Este es su regalo de Navidad, en Mercado Libre:\n\n• Caña de spinning de 5 a 25 g ($29.990)\n• Cuchara Pokee de 15 g ($4.490)\n\nTodo por menos de $35 mil 🎄"
+   },
+   "hashtags": "#robalo #spinning #regalodenavidad #pescachile"
   },
   {
    "id": "sierra",
@@ -53,11 +72,64 @@
    "especie": "Sierra",
    "titulo": "Para el que va por sierra este verano",
    "productos": [
-    { "nombre": "10 líderes de acero 30 cm", "precio": "$6.655", "enlace": "https://meli.la/1Ump1rZ", "porque": "La sierra tiene dientes y corta el nylon" },
-    { "nombre": "2 jigs Bad Fish 60 g", "precio": "$6.999", "enlace": "https://meli.la/2XXtUPy", "porque": "Para lanzar lejos y recoger rápido" }
-   ],
-   "texto": "Para el que va por sierra este verano 🎄🐟\n\nLa sierra tiene dientes y corta el nylon, así que dos cosas no pueden faltar:\n• 10 líderes de acero de 30 cm (los vimos en $6.655)\n• 2 jigs Bad Fish de 60 g ($6.999)\n\nUn regalo chico que se usa todo el verano.",
+     { "nombre": "10 líderes de acero 30 cm", "precio": "$6.655", "enlace": "https://meli.la/1Ump1rZ", "porque": "La sierra tiene dientes y corta el nylon", "voz": "Diez líderes de acero de 30 centímetros: la sierra tiene dientes, pero con esto no te corta. 6.655 pesos." },
+     { "nombre": "2 jigs Bad Fish 60 g", "precio": "$6.999", "enlace": "https://meli.la/2XXtUPy", "porque": "Para lanzar lejos y recoger rápido", "voz": "Y dos jigs Bad Fish de 60 gramos, para lanzar lejos y recoger rápido. 6.999 pesos." }
+    ],
+   "reel": {
+    "gancho": ["¿La sierra te", "cortó la línea?"],
+    "voz": {
+     "gancho": "¿La sierra te cortó la línea otra vez? Tranquilo, tiene solución, y está en Mercado Libre.",
+     "cierre": "Las dos cosas por menos de 14 lucas. Escanea el código y pídelo en Mercado Libre. ¡Que pique la sierra!"
+    },
+    "texto": "¿La sierra te cortó la línea otra vez? 🐟 Tiene solución, y está en Mercado Libre:\n\n• 10 líderes de acero de 30 cm ($6.655)\n• 2 jigs Bad Fish de 60 g ($6.999)\n\nLas dos cosas por menos de $14 mil. También sirve de regalo de Navidad 🎄"
+   },
    "hashtags": "#sierra #jigging #regalodenavidad #pescachile"
+  },
+  {
+   "id": "lenguado",
+   "fecha": "2026-12-18",
+   "hora": "19:30",
+   "aprobado": false,
+   "emoji": "🐟",
+   "especie": "Lenguado",
+   "titulo": "Spinning para lenguado",
+   "productos": [
+     { "nombre": "Caña Okuma Silverside 2,7 m, 20 a 50 g", "precio": "$29.990", "enlace": "https://meli.la/1QVXSLe", "porque": "Spinning de orilla con margen para vinilos pesados", "voz": "Una caña Okuma Silverside de dos setenta, de 20 a 50 gramos, con margen para vinilos pesados. 29.990 pesos." },
+     { "nombre": "Vinilo 9 cm, 32 g", "precio": "$8.500", "enlace": "https://meli.la/1iGKJvS", "porque": "Recogido lento, tocando la arena", "voz": "Y un vinilo de 9 centímetros y 32 gramos, para ese recogido lento por el fondo. 8.500 pesos." }
+    ],
+   "reel": {
+    "gancho": ["El truco para", "el lenguado"],
+    "voz": {
+     "gancho": "¿Sabías que el lenguado se pesca recogiendo lento, tocando la arena? Para eso necesitas dos cosas, y están en Mercado Libre.",
+     "cierre": "Todo por menos de 39 lucas. Escanea el código y prepárate para el verano. ¡Buena pesca!"
+    },
+    "texto": "El truco para el lenguado: recoger lento, tocando la arena 🐟 Para eso, esto de Mercado Libre:\n\n• Caña Okuma Silverside de 2,7 m, 20 a 50 g ($29.990)\n• Vinilo de 9 cm y 32 g ($8.500)\n\nTodo por menos de $39 mil. También sirve de regalo de Navidad 🎄"
+   },
+   "hashtags": "#lenguado #spinning #regalodenavidad #pescachile"
+  },
+  {
+   "id": "regalitos",
+   "fecha": "2026-12-19",
+   "hora": "12:30",
+   "aprobado": false,
+   "emoji": "🎁",
+   "especie": "Regalitos",
+   "titulo": "Tres regalitos de pesca por menos de $5 mil",
+   "productos": [
+     { "nombre": "Armada para pejerrey", "precio": "$2.990", "enlace": "https://meli.la/2iWpswB", "porque": "Lista para amarrar, ideal para pescar con niños", "voz": "Número uno: una armada para pejerrey, lista para amarrar. 2.990 pesos." },
+     { "nombre": "10 anzuelos n.º 4", "precio": "$2.590", "enlace": "https://meli.la/2z3xxuo", "porque": "Nunca sobran en la caja de pesca", "voz": "Número dos: diez anzuelos número cuatro, que nunca sobran en la caja. 2.590 pesos." },
+     { "nombre": "Plomo pirámide 110 g", "precio": "$3.190", "enlace": "https://meli.la/2fVYchZ", "porque": "Se clava en la arena y la carnada no se mueve", "voz": "Y número tres: un plomo pirámide de 110 gramos para la playa. 3.190 pesos." }
+    ],
+   "reel": {
+    "gancho": ["3 regalitos de pesca", "bajo $5 mil"],
+    "voz": {
+     "gancho": "¡Tres regalitos de pesca por menos de 5 lucas cada uno! Perfectos para el calcetín o el amigo secreto.",
+     "cierre": "Escanea el código del que te guste y pídelo en Mercado Libre."
+    },
+    "texto": "3 regalitos de pesca por menos de $5 mil cada uno 🎁 Perfectos para el calcetín o el amigo secreto, en Mercado Libre:\n\n• Armada para pejerrey ($2.990)\n• 10 anzuelos n.º 4 ($2.590)\n• Plomo pirámide de 110 g ($3.190)",
+    "cierreTitulo": ["Cada uno por menos de", "$5 mil"]
+   },
+   "hashtags": "#regalodenavidad #pescachile #amigosecreto #pesca"
   },
   {
    "id": "cabinza",
@@ -68,12 +140,43 @@
    "especie": "Cabinza",
    "titulo": "Kit para cabinza bajo $11 mil",
    "productos": [
-    { "nombre": "5 flotadores chicos", "precio": "$3.990", "enlace": "https://meli.la/2TBu5ee", "porque": "Para dejar la carnada en la espuma" },
-    { "nombre": "10 anzuelos n.º 4", "precio": "$2.590", "enlace": "https://meli.la/2z3xxuo", "porque": "Medida justa para la boca de la cabinza" },
-    { "nombre": "25 plomos oliva", "precio": "$3.690", "enlace": "https://meli.la/2GuiRgC", "porque": "Corren por la línea y no se enredan en la roca" }
-   ],
-   "texto": "¿Amigo secreto pescador? Con menos de $11 mil se arma un kit para cabinza 🎁\n\n• 5 flotadores chicos ($3.990)\n• 10 anzuelos n.º 4 ($2.590)\n• 25 plomos oliva ($3.690)\n\nFlotador en la espuma, al lado de las rocas, y a esperar la picada.",
+     { "nombre": "5 flotadores chicos", "precio": "$3.990", "enlace": "https://meli.la/2TBu5ee", "porque": "Para dejar la carnada en la espuma", "voz": "Cinco flotadores chicos, para dejar la carnada justo en la espuma. 3.990 pesos." },
+     { "nombre": "10 anzuelos n.º 4", "precio": "$2.590", "enlace": "https://meli.la/2z3xxuo", "porque": "Medida justa para la boca de la cabinza", "voz": "Diez anzuelos número cuatro, la medida justa para la boca de la cabinza. 2.590 pesos." },
+     { "nombre": "25 plomos oliva", "precio": "$3.690", "enlace": "https://meli.la/2GuiRgC", "porque": "Corren por la línea y no se enredan en la roca", "voz": "Y veinticinco plomos oliva, que corren por la línea y no se enredan en la roca. 3.690 pesos." }
+    ],
+   "reel": {
+    "gancho": ["¿Amigo secreto", "pescador?"],
+    "voz": {
+     "gancho": "¿Te tocó un amigo secreto pescador y el límite es bajo? Aquí va un kit para cabinza que cumple.",
+     "cierre": "El kit completo sale menos de 11 lucas. Escanea el código y regálalo desde Mercado Libre."
+    },
+    "texto": "¿Te tocó un amigo secreto pescador? 🎁 Este kit para cabinza cumple y está en Mercado Libre:\n\n• 5 flotadores chicos ($3.990)\n• 10 anzuelos n.º 4 ($2.590)\n• 25 plomos oliva ($3.690)\n\nTodo por menos de $11 mil 🎄"
+   },
    "hashtags": "#cabinza #pescaderoca #amigosecreto #pescachile"
+  },
+  {
+   "id": "que-le-regalo",
+   "fecha": "2026-12-21",
+   "hora": "19:30",
+   "aprobado": false,
+   "emoji": "🤔",
+   "especie": "Regalos",
+   "titulo": "¿Qué le regalo a un pescador?",
+   "productos": [
+     { "nombre": "Carrete Blue Fox Ranco 5000", "precio": "$26.991", "enlace": "https://meli.la/17SBM84", "porque": "Para el de playa: lance largo y línea gruesa", "voz": "Si es de playa: un carrete Blue Fox Ranco 5000, para lance largo. 26.991 pesos." },
+     { "nombre": "Sabiki para jurel", "precio": "$7.115", "enlace": "https://meli.la/1eg1yiY", "porque": "Para el de muelle: cuando entra el cardumen", "voz": "Si es de muelle: un sabiki para jurel, para cuando entra el cardumen. 7.115 pesos." },
+     { "nombre": "Caña de spinning 5 a 25 g", "precio": "$29.990", "enlace": "https://meli.la/1yxbv8t", "porque": "Para el de spinning: liviana, para todo el día", "voz": "Y si es de spinning: una caña liviana de 5 a 25 gramos. 29.990 pesos." }
+    ],
+   "reel": {
+    "gancho": ["¿Qué le regalo", "a un pescador?"],
+    "voz": {
+     "gancho": "¿No sabes qué regalarle a un pescador? Depende de dónde pesca. Te ayudo.",
+     "cierre": "Escanea el código que le corresponde y pídelo en Mercado Libre. ¡Regalo resuelto!"
+    },
+    "texto": "¿No sabes qué regalarle a un pescador? 🤔 Depende de dónde pesca:\n\n• De playa: carrete Blue Fox Ranco 5000 ($26.991)\n• De muelle: sabiki para jurel ($7.115)\n• De spinning: caña de 5 a 25 g ($29.990)\n\nTodo en Mercado Libre 🎄",
+    "cierreTitulo": ["Elige según", "dónde pesca"]
+   },
+   "hashtags": "#regalodenavidad #pescachile #pesca #quéleregalo"
   },
   {
    "id": "ultimo-minuto",
@@ -84,26 +187,65 @@
    "especie": "Pejerrey y jurel",
    "titulo": "Regalos de último minuto para pescadores",
    "productos": [
-    { "nombre": "Armada para pejerrey", "precio": "$2.990", "enlace": "https://meli.la/2iWpswB", "porque": "Lista para amarrar, ideal para pescar con niños" },
-    { "nombre": "Sabiki para jurel", "precio": "$7.115", "enlace": "https://meli.la/1eg1yiY", "porque": "Varios anzuelos con pluma para cuando entra el cardumen" }
-   ],
-   "texto": "Regalos de último minuto para pescadores 🎄⏰\n\n• Armada para pejerrey ($2.990): lista para amarrar, ideal para pescar con niños\n• Sabiki para jurel ($7.115): varios anzuelos con pluma para cuando entra el cardumen\n\nAntes de comprar, revisa en la publicación si llega antes del 24.",
+     { "nombre": "Armada para pejerrey", "precio": "$2.990", "enlace": "https://meli.la/2iWpswB", "porque": "Lista para amarrar, ideal para pescar con niños", "voz": "Una armada para pejerrey, lista para amarrar. Ideal para salir a pescar con los niños. 2.990 pesos." },
+     { "nombre": "Sabiki para jurel", "precio": "$7.115", "enlace": "https://meli.la/1eg1yiY", "porque": "Varios anzuelos con pluma para cuando entra el cardumen", "voz": "Y un sabiki para jurel, con varios anzuelos con pluma para cuando entra el cardumen. 7.115 pesos." }
+    ],
+   "reel": {
+    "gancho": ["¿Te falta un regalo", "para el pescador?"],
+    "voz": {
+     "gancho": "¿Quedan pocos días y te falta el regalo del pescador de la familia? Dos ideas rápidas de Mercado Libre.",
+     "cierre": "Las dos por menos de 11 lucas. Escanea el código y revisa en Mercado Libre cuándo te llega."
+    },
+    "texto": "¿Te falta el regalo del pescador de la familia? ⏰ Dos ideas rápidas en Mercado Libre:\n\n• Armada para pejerrey ($2.990)\n• Sabiki para jurel ($7.115)\n\nLas dos por menos de $11 mil. Revisa la fecha de entrega antes de comprar 🎄"
+   },
    "hashtags": "#pejerrey #jurel #regalodenavidad #pescachile"
   },
   {
-   "id": "lenguado",
-   "fecha": "2026-12-29",
+   "id": "regalo-grande",
+   "fecha": "2026-12-23",
    "hora": "19:30",
    "aprobado": false,
-   "emoji": "🐟",
-   "especie": "Lenguado",
-   "titulo": "Spinning para lenguado",
+   "emoji": "🏆",
+   "especie": "Regalo grande",
+   "titulo": "Los dos regalos grandes para el pescador",
    "productos": [
-    { "nombre": "Caña Okuma Silverside 2,7 m, 20 a 50 g", "precio": "$29.990", "enlace": "https://meli.la/1QVXSLe", "porque": "Spinning de orilla con margen para vinilos pesados" },
-    { "nombre": "Vinilo 9 cm, 32 g", "precio": "$8.500", "enlace": "https://meli.la/1iGKJvS", "porque": "Recogido lento, tocando la arena" }
-   ],
-   "texto": "¿Te regalaron plata para Navidad? El lenguado se pesca con spinning y vinilo pegado al fondo 🐟\n\n• Caña Okuma Silverside de 2,7 m, 20 a 50 g ($29.990)\n• Vinilo de 9 cm y 32 g ($8.500)\n\nRecogido lento, tocando arena, y paciencia.",
-   "hashtags": "#lenguado #spinning #pescachile #pescadeorilla"
+     { "nombre": "Caña Okuma Silverside 2,7 m, 20 a 50 g", "precio": "$29.990", "enlace": "https://meli.la/1QVXSLe", "porque": "Spinning de orilla con margen para vinilos pesados", "voz": "Opción uno: la caña Okuma Silverside de dos setenta, para spinning de orilla. 29.990 pesos." },
+     { "nombre": "Carrete Blue Fox Ranco 5000", "precio": "$26.991", "enlace": "https://meli.la/17SBM84", "porque": "Tamaño para lance largo y línea gruesa", "voz": "Opción dos: el carrete Blue Fox Ranco 5000, para lance largo en la playa. 26.991 pesos." }
+    ],
+   "reel": {
+    "gancho": ["Si te quieres", "lucir esta Navidad"],
+    "voz": {
+     "gancho": "¿Te quieres lucir esta Navidad con el pescador de la casa? Aquí van dos regalos grandes, en Mercado Libre.",
+     "cierre": "Escanea el código del que más le acomode y pídelo en Mercado Libre. ¡Va a quedar feliz!"
+    },
+    "texto": "¿Te quieres lucir esta Navidad con el pescador de la casa? 🏆 Dos regalos grandes en Mercado Libre:\n\n• Caña Okuma Silverside de 2,7 m, 20 a 50 g ($29.990)\n• Carrete Blue Fox Ranco 5000 ($26.991)\n\nElige el que más le acomode 🎄",
+    "cierreTitulo": ["Elige el que más", "le acomode"]
+   },
+   "hashtags": "#regalodenavidad #pescachile #surfcasting #spinning"
+  },
+  {
+   "id": "navidad",
+   "fecha": "2026-12-24",
+   "hora": "12:00",
+   "aprobado": false,
+   "emoji": "🎄",
+   "especie": "Navidad",
+   "titulo": "Feliz Navidad de Marea: para estrenar en el verano",
+   "productos": [
+     { "nombre": "Cuchara Pokee 15 g", "precio": "$4.490", "enlace": "https://meli.la/1euqyPP", "porque": "Un clásico para el róbalo en la desembocadura", "voz": "Una cuchara Pokee de 15 gramos, para el róbalo en la desembocadura. 4.490 pesos." },
+     { "nombre": "10 líderes de acero 30 cm", "precio": "$6.655", "enlace": "https://meli.la/1Ump1rZ", "porque": "La sierra tiene dientes y corta el nylon", "voz": "Diez líderes de acero, para que la sierra no te corte. 6.655 pesos." },
+     { "nombre": "25 plomos oliva", "precio": "$3.690", "enlace": "https://meli.la/2GuiRgC", "porque": "Corren por la línea y no se enredan en la roca", "voz": "Y veinticinco plomos oliva, para pescar en la roca sin enredos. 3.690 pesos." }
+    ],
+   "reel": {
+    "gancho": ["¡Feliz Navidad", "de Marea!"],
+    "voz": {
+     "gancho": "¡Feliz Navidad de parte de Marea! Si te regalaron lucas, aquí hay tres cosas para estrenar en el verano.",
+     "cierre": "Todo por menos de 15 lucas. Escanea el código en Mercado Libre. ¡Felices fiestas y buena pesca!"
+    },
+    "texto": "¡Feliz Navidad de parte de Marea! 🎄 Si te regalaron lucas, tres cosas para estrenar en el verano, en Mercado Libre:\n\n• Cuchara Pokee de 15 g ($4.490)\n• 10 líderes de acero de 30 cm ($6.655)\n• 25 plomos oliva ($3.690)\n\nTodo por menos de $15 mil. ¡Felices fiestas y buena pesca!"
+   },
+   "hashtags": "#navidad #pescachile #pesca #vacaciones"
   }
- ]
+ ],
+ "avisoReel": "🔗 Enlaces de afiliado: escanea el QR del video o copia el enlace de abajo. Si compras desde ahí, Marea recibe una comisión de Mercado Libre y a ti no te cuesta más."
 }
