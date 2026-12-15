@@ -202,7 +202,7 @@ export async function generarReel(id, dir) {
       log(`muestra de voz: ${v}`);
     } catch (e) { log(`muestra de voz ${v} falló: ${e.message}`); }
   }
-  process.env.VOZ_NEURAL = process.env.VOZ_EQUIPO || 'es-MX-JorgeNeural';
+  process.env.VOZ_NEURAL = process.env.VOZ_EQUIPO || 'es-CL-LorenzoNeural';
   process.env.VOZ_RITMO = process.env.VOZ_RITMO_EQUIPO || '+14%';
   process.env.VOZ_TONO = process.env.VOZ_TONO_EQUIPO || '+4Hz';
   const browser = await chromium.launch();

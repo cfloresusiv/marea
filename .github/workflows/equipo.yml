@@ -70,7 +70,7 @@ jobs:
         env:
           EDGE_TTS_BIN: /home/runner/voz/bin/edge-tts
           QR_PY: /home/runner/voz/bin/python
-          MUESTRAS_VOZ: ${{ inputs.modo == 'prueba' && 'es-CL-LorenzoNeural,es-MX-JorgeNeural,es-AR-TomasNeural,es-US-AlonsoNeural' || '' }}
+          MUESTRAS_VOZ: ${{ inputs.modo == 'prueba' && '' || '' }}
         run: |
           sudo apt-get install -y ffmpeg > /dev/null
           python3 -m venv /home/runner/voz && /home/runner/voz/bin/pip install -q edge-tts segno
