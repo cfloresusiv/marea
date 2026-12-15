@@ -70,6 +70,7 @@ jobs:
         env:
           EDGE_TTS_BIN: /home/runner/voz/bin/edge-tts
           QR_PY: /home/runner/voz/bin/python
+          MUESTRAS_VOZ: ${{ inputs.modo == 'prueba' && 'es-CL-LorenzoNeural,es-MX-JorgeNeural,es-AR-TomasNeural,es-US-AlonsoNeural' || '' }}
         run: |
           sudo apt-get install -y ffmpeg > /dev/null
           python3 -m venv /home/runner/voz && /home/runner/voz/bin/pip install -q edge-tts segno
@@ -89,8 +90,8 @@ jobs:
           rm -rf /tmp/prueba && cp -r medios /tmp/prueba
           git config user.name "marea-bot"; git config user.email "marea-bot@users.noreply.github.com"
           git switch --orphan equipo-prueba && git rm -rf . --quiet || true
-          rm -rf medios && cp /tmp/prueba/equipo-$ID* .
-          git add equipo-$ID* && git commit -m "Prueba equipo $ID" && git push -f origin equipo-prueba
+          rm -rf medios && cp /tmp/prueba/equipo-$ID* . && (cp /tmp/prueba/muestra-*.mp3 . 2>/dev/null || true)
+          git add equipo-$ID* muestra-*.mp3 2>/dev/null; git add equipo-$ID* && git commit -m "Prueba equipo $ID" && git push -f origin equipo-prueba
 
       - name: Subir imágenes a la rama "medios" (GitHub Pages)
         if: steps.toca.outputs.id != '' && env.MODO == 'publicar'

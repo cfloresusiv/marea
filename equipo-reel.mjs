@@ -56,7 +56,7 @@ async function fotoProducto(ctx, enlace) {
 /** QR en SVG (segno, en Python). */
 function qr(enlace) {
   const py = process.env.QR_PY || 'python3';
-  return execFileSync(py, ['-c', "import segno,sys;print(segno.make(sys.argv[1],error='m').svg_inline(scale=10,border=2,dark='#0a2747',light='#ffffff'))", enlace]).toString().trim();
+  return execFileSync(py, ['-c', "import segno,sys;print(segno.make(sys.argv[1],error='m').svg_inline(scale=10,border=2,omitsize=True,dark='#0a2747',light='#ffffff'))", enlace]).toString().trim();
 }
 
 function escenas(p) {
@@ -195,8 +195,16 @@ export function textoReel(p, tema_musica, aviso) {
 export async function generarReel(id, dir) {
   const p = structuredClone(postPorId(id));
   const datos = JSON.parse(fs.readFileSync(new URL('./equipo.json', import.meta.url), 'utf8'));
-  process.env.VOZ_NEURAL = process.env.VOZ_EQUIPO || 'es-CL-CatalinaNeural';
-  process.env.VOZ_RITMO = process.env.VOZ_RITMO_EQUIPO || '+12%';
+  // Muestras de voces masculinas en español (MUESTRAS_VOZ="voz1,voz2"), para elegir narrador
+  for (const v of (process.env.MUESTRAS_VOZ || '').split(',').map((x) => x.trim()).filter(Boolean)) {
+    try {
+      execFileSync(process.env.EDGE_TTS_BIN || 'edge-tts', ['--voice', v, '--rate=+14%', '--pitch=+4Hz', '--text', p.reel.voz.gancho, '--write-media', path.join(dir, `muestra-${v}.mp3`)], { stdio: 'ignore', timeout: 90_000 });
+      log(`muestra de voz: ${v}`);
+    } catch (e) { log(`muestra de voz ${v} falló: ${e.message}`); }
+  }
+  process.env.VOZ_NEURAL = process.env.VOZ_EQUIPO || 'es-MX-JorgeNeural';
+  process.env.VOZ_RITMO = process.env.VOZ_RITMO_EQUIPO || '+14%';
+  process.env.VOZ_TONO = process.env.VOZ_TONO_EQUIPO || '+4Hz';
   const browser = await chromium.launch();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'marea-equipo-'));
   try {

@@ -109,7 +109,7 @@ async function azure(texto, archivo) {
 
 function edge(texto, archivo) {
   const bin = process.env.EDGE_TTS_BIN || 'edge-tts';
-  const args = ['--voice', VOZ_NEURAL(), `--rate=${process.env.VOZ_RITMO || '+6%'}`, '--text', texto, '--write-media', archivo];
+  const args = ['--voice', VOZ_NEURAL(), `--rate=${process.env.VOZ_RITMO || '+6%'}`, ...(process.env.VOZ_TONO ? [`--pitch=${process.env.VOZ_TONO}`] : []), '--text', texto, '--write-media', archivo];
   if (process.env.EDGE_TTS_PROXY) args.push('--proxy', process.env.EDGE_TTS_PROXY);
   execFileSync(bin, args, { stdio: ['ignore', 'ignore', 'pipe'], timeout: 90_000 });
   if (!fs.existsSync(archivo) || fs.statSync(archivo).size < 1000) throw new Error('edge-tts no generó audio');
