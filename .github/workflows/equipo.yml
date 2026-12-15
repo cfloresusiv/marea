@@ -91,7 +91,7 @@ jobs:
           git config user.name "marea-bot"; git config user.email "marea-bot@users.noreply.github.com"
           git switch --orphan equipo-prueba && git rm -rf . --quiet || true
           rm -rf medios && cp /tmp/prueba/equipo-$ID* . && (cp /tmp/prueba/muestra-*.mp3 . 2>/dev/null || true)
-          git add equipo-$ID* muestra-*.mp3 2>/dev/null; git add equipo-$ID* && git commit -m "Prueba equipo $ID" && git push -f origin equipo-prueba
+          (git add muestra-*.mp3 2>/dev/null || true); git add equipo-$ID* && git commit -m "Prueba equipo $ID" && git push -f origin equipo-prueba
 
       - name: Subir imágenes a la rama "medios" (GitHub Pages)
         if: steps.toca.outputs.id != '' && env.MODO == 'publicar'
