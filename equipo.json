@@ -26,12 +26,23 @@
    "especie": "Corvina",
    "titulo": "Equipo de surfcasting para corvina",
    "productos": [
-    { "nombre": "Caña Okuma Fulcrum 3,60 m", "precio": "$28.990", "enlace": "https://meli.la/1W9tMgK", "porque": "Largo justo para lanzar pasada la rompiente" },
-    { "nombre": "Carrete Blue Fox Ranco 5000", "precio": "$26.991", "enlace": "https://meli.la/17SBM84", "porque": "Tamaño para lance largo y línea gruesa" },
-    { "nombre": "Plomo pirámide 110 g", "precio": "$3.190", "enlace": "https://meli.la/2fVYchZ", "porque": "Se clava en la arena y la carnada no se mueve" }
+    { "nombre": "Caña Okuma Fulcrum 3,60 m", "precio": "$28.990", "enlace": "https://meli.la/1W9tMgK",
+   "voz": "Una caña Okuma Fulcrum de tres metros sesenta, con el largo justo para lanzar pasada la rompiente. La vimos en 28.990 pesos.", "porque": "Largo justo para lanzar pasada la rompiente" },
+    { "nombre": "Carrete Blue Fox Ranco 5000", "precio": "$26.991", "enlace": "https://meli.la/17SBM84",
+   "voz": "Un carrete Blue Fox Ranco 5000, para lance largo y línea gruesa. 26.991 pesos.", "porque": "Tamaño para lance largo y línea gruesa" },
+    { "nombre": "Plomo pirámide 110 g", "precio": "$3.190", "enlace": "https://meli.la/2fVYchZ",
+   "voz": "Y un plomo pirámide de 110 gramos, que se clava en la arena para que la carnada no se mueva. 3.190 pesos.", "porque": "Se clava en la arena y la carnada no se mueve" }
    ],
    "texto": "¿No sabes qué regalarle al pescador de la casa esta Navidad? 🎄🎣\n\nUn equipo de surfcasting para corvina, sin gastar una fortuna:\n• Caña Okuma Fulcrum de 3,60 m (la vimos en $28.990)\n• Carrete Blue Fox Ranco 5000 ($26.991)\n• Plomo pirámide de 110 g ($3.190), para que la carnada no se mueva en la rompiente\n\nTodo junto queda bajo $60 mil. Si lo compras para regalo, revisa la fecha de entrega antes de pagar.",
    "hashtags": "#corvina #surfcasting #regalodenavidad #pescachile"
+   ,"reel": {
+    "gancho": ["¿Vas por corvina", "a Ritoque?"],
+    "voz": {
+     "gancho": "¿Vas por corvina a Ritoque este verano? No te olvides de llevar esto. Todo lo encuentras en Mercado Libre.",
+     "cierre": "Todo el equipo, por menos de 60 mil pesos. Escanea los códigos y cómpralo en Mercado Libre. Los enlaces también están en nuestra historia de hoy."
+    },
+    "texto": "¿Vas por corvina a Ritoque? 🎣 No te olvides de esto, todo en Mercado Libre:\n\n• Caña Okuma Fulcrum de 3,60 m ($28.990)\n• Carrete Blue Fox Ranco 5000 ($26.991)\n• Plomo pirámide de 110 g ($3.190)\n\nTodo por menos de $60 mil, y también sirve de regalo de Navidad 🎄"
+   }
   },
   {
    "id": "sierra",

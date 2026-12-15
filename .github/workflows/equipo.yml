@@ -19,6 +19,11 @@ on:
         type: choice
         default: 'prueba'
         options: ['prueba', 'publicar']
+      formato:
+        description: 'reel = video con voz, fotos y QR (solo prueba por ahora) · carrusel = imágenes'
+        type: choice
+        default: 'reel'
+        options: ['reel', 'carrusel']
 
 permissions:
   contents: write
@@ -38,6 +43,7 @@ jobs:
       IG_API_BASE: ${{ vars.IG_API_BASE || 'https://graph.instagram.com' }}
       PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
       MODO: ${{ github.event.inputs.modo || 'publicar' }}
+      FORMATO: ${{ (github.event.inputs.modo || 'publicar') == 'prueba' && github.event.inputs.formato || 'carrusel' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -59,8 +65,19 @@ jobs:
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
 
+      - name: Generar el reel (voz, fotos de Mercado Libre y QR)
+        if: steps.toca.outputs.id != '' && env.FORMATO == 'reel'
+        env:
+          EDGE_TTS_BIN: /home/runner/voz/bin/edge-tts
+          QR_PY: /home/runner/voz/bin/python
+        run: |
+          sudo apt-get install -y ffmpeg > /dev/null
+          python3 -m venv /home/runner/voz && /home/runner/voz/bin/pip install -q edge-tts segno
+          mkdir -p medios && node equipo-reel.mjs "${{ steps.toca.outputs.id }}" medios
+          cat medios/equipo-*-reel.json
+
       - name: Generar el carrusel
-        if: steps.toca.outputs.id != ''
+        if: steps.toca.outputs.id != '' && env.FORMATO == 'carrusel'
         run: |
           node equipo.mjs --texto "${{ steps.toca.outputs.id }}"
           node equipo.mjs --generar "${{ steps.toca.outputs.id }}" medios
