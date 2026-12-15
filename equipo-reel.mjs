@@ -38,7 +38,11 @@ async function fotoProducto(ctx, enlace) {
     let url = await page.locator('meta[property="og:image"]').first().getAttribute('content', { timeout: 5000 }).catch(() => null);
     if (!url) url = await page.locator('.ui-pdp-gallery__figure img, figure img').first().getAttribute('src', { timeout: 5000 }).catch(() => null);
     if (!url) { log(`Sin foto (no hay og:image): ${enlace} → ${page.url().slice(0, 80)}`); return null; }
-    const r = await page.request.get(url, { timeout: 30000 });
+    // Mercado Libre entrega una miniatura (-P); la versión -O es la foto grande.
+    let r = null;
+    const grande = url.replace(/-[A-Z](\.(?:webp|jpe?g|png))$/i, '-O$1');
+    if (grande !== url) { r = await page.request.get(grande, { timeout: 30000 }).catch(() => null); if (r && r.ok()) url = grande; else r = null; }
+    if (!r) r = await page.request.get(url, { timeout: 30000 });
     if (!r.ok()) { log(`Sin foto (HTTP ${r.status()}): ${url}`); return null; }
     const tipo = r.headers()['content-type'] || 'image/jpeg';
     log(`Foto: ${enlace} → ${url.slice(0, 90)}`);
@@ -78,7 +82,8 @@ function htmlEscena(p, e, k) {
     <div class="tarjeta"><div class="foto">${x.foto ? `<img src="${x.foto}">` : `<span>${p.emoji || '🎣'}</span>`}</div>
       <div class="precio">${esc(x.precio)}</div></div>
     <div class="info"><h2>${esc(x.nombre)}</h2><p>${esc(x.porque)}</p></div>
-    <div class="qr"><div class="qrimg">${x.qr}</div><small>Escanea y cómpralo</small></div></div>`;
+    <div class="qr"><div class="qrimg">${x.qr}</div><small>Escanea y cómpralo</small></div>
+    <div class="ml-pie">🛒 Disponible en Mercado Libre</div></div>`;
   }
   return `<div class="esc" id="e${k}" data-tipo="cierre">
     <div class="chip ml">CÓMPRALO EN MERCADO LIBRE</div>
@@ -104,7 +109,7 @@ function html(p, es) {
   .pista{position:absolute;left:0;right:0;top:1300px;text-align:center;font-size:64px;color:#fff;text-shadow:0 6px 24px rgba(0,0,0,.5)}
   .tarjeta{position:absolute;top:200px;left:80px;right:80px;height:900px;background:#fff;border-radius:48px;box-shadow:0 30px 70px rgba(0,0,0,.5)}
   .foto{position:absolute;inset:50px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .foto img{max-width:100%;max-height:100%;object-fit:contain}
+  .foto img{width:100%;height:100%;object-fit:contain}
   .foto span{font-size:360px}
   .precio{position:absolute;right:-30px;bottom:-50px;background:#ffe600;color:#2d3277;border-radius:30px;padding:22px 40px;font-size:92px;transform:rotate(-5deg);box-shadow:0 18px 40px rgba(0,0,0,.45);opacity:0}
   .info{position:absolute;left:70px;width:620px;top:1190px}
@@ -114,6 +119,7 @@ function html(p, es) {
   .qrimg{background:#fff;border-radius:22px;padding:14px;line-height:0}
   .qrimg svg{width:100%;height:auto}
   .qr small{display:block;margin-top:16px;font-size:30px;color:#ffe600}
+  .ml-pie{position:absolute;left:50%;top:1640px;transform:translateX(-50%);background:#ffe600;color:#2d3277;border-radius:999px;padding:18px 44px;font-size:40px;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.4)}
   .h1c{top:200px;font-size:92px}
   .qrs{position:absolute;top:560px;left:40px;right:40px;display:flex;justify-content:center;gap:30px}
   .mini{width:310px;background:rgba(10,18,32,.82);border:3px solid #ffe600;border-radius:30px;padding:22px;text-align:center;opacity:0}
@@ -190,7 +196,7 @@ export async function generarReel(id, dir) {
   const p = structuredClone(postPorId(id));
   const datos = JSON.parse(fs.readFileSync(new URL('./equipo.json', import.meta.url), 'utf8'));
   process.env.VOZ_NEURAL = process.env.VOZ_EQUIPO || 'es-CL-CatalinaNeural';
-  process.env.VOZ_RITMO = process.env.VOZ_RITMO_EQUIPO || '+8%';
+  process.env.VOZ_RITMO = process.env.VOZ_RITMO_EQUIPO || '+12%';
   const browser = await chromium.launch();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'marea-equipo-'));
   try {
@@ -202,12 +208,12 @@ export async function generarReel(id, dir) {
     const voces = [];
     for (const e of es) {
       const v = await audio.prepararVoz([{ t: 0, texto: e.texto }], log);
-      const dur = Math.max(e.tipo === 'cierre' ? 5 : 3, (v ? v.duracion : 4) + 0.2);
+      const dur = Math.max(e.tipo === 'cierre' ? 4.5 : 2.8, (v ? v.duracion - 0.5 : 4));
       if (v) for (const x of v.voces) voces.push({ ...x, t: t + 0.15 });
       Object.assign(e, { ini: t, dur });
-      t += dur + 0.15;
+      t += dur + 0.05;
     }
-    const total = t + 1.2;
+    const total = t + 0.8;
     const frames = path.join(tmp, 'f');
     fs.mkdirSync(frames);
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
