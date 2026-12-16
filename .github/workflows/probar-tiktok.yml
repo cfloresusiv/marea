@@ -41,14 +41,16 @@ jobs:
       - name: Enviar a la bandeja de TikTok
         run: |
           node -e "
+            process.on('beforeExit', () => { if (!globalThis.listo) { console.error('ERROR TikTok: node terminó sin respuesta de TikTok'); process.exitCode = 1; } });
             import('./tiktok.mjs').then(async (t) => {
               const p = require('/tmp/posts.json'); const r = p.find(x => x.reel) || p[0];
               const res = await t.subirVideo('/tmp/' + process.env.ARCH, r.ig);
+              globalThis.listo = true;
               console.log('Resultado TikTok:', JSON.stringify(res));
               const msg = res.status === 'SEND_TO_USER_INBOX' ? '✅ TikTok dice que el video ya está en la bandeja de @mareausiv (app del celular → Bandeja de entrada → Notificaciones del sistema).' : '⏳ TikTok aún lo estaba procesando (estado ' + res.status + '): revisa la bandeja en unos minutos.';
               console.log(msg);
               require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Resultado TikTok\n\n' + msg + '\n\nEstado: ' + res.status + ' · publish_id: ' + res.publish_id + '\n');
-            }).catch((e) => { console.error('ERROR TikTok:', e.message); require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Resultado TikTok\n\n❌ ' + e.message + '\n'); process.exit(1); });"
+            }).catch((e) => { globalThis.listo = true; console.error('ERROR TikTok:', e.message); require('fs').appendFileSync(process.env.GITHUB_STEP_SUMMARY, '### Resultado TikTok\n\n❌ ' + e.message + '\n'); process.exit(1); });"
       - name: Guardar el refresh token nuevo de TikTok (si cambió)
         if: always()
         env:

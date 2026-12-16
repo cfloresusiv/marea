@@ -30,6 +30,7 @@ async function token(params) {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ client_key: c.key, client_secret: c.secret, ...params }),
+    signal: AbortSignal.timeout(60000),
   });
   const j = await r.json().catch(() => ({}));
   if (!j.access_token) throw new Error('TikTok no entregó token: ' + JSON.stringify(j.error ? { error: j.error, desc: j.error_description } : j));
@@ -58,7 +59,7 @@ async function accessToken(log) {
 }
 
 async function api(ruta, at, body) {
-  const r = await fetch(`${API}${ruta}`, { method: 'POST', headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(body ?? {}) });
+  const r = await fetch(`${API}${ruta}`, { method: 'POST', headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify(body ?? {}), signal: AbortSignal.timeout(60000) });
   const j = await r.json().catch(() => ({}));
   if (j.error && j.error.code && j.error.code !== 'ok') throw new Error(`${ruta} → ${j.error.code}: ${j.error.message}`);
   return j.data || {};
@@ -66,6 +67,13 @@ async function api(ruta, at, body) {
 
 /** Sube un mp4. Devuelve { modo, publish_id }. */
 export async function subirVideo(archivo, titulo, log = console.log) {
+  // Mantiene vivo el proceso mientras dura la subida: si una conexión se corta sin respuesta,
+  // los límites de tiempo alcanzan a dar un error en vez de que node termine en silencio.
+  const vivo = setInterval(() => {}, 1000);
+  try { return await subirVideoInterno(archivo, titulo, log); } finally { clearInterval(vivo); }
+}
+
+async function subirVideoInterno(archivo, titulo, log) {
   const c = cfg();
   const at = await accessToken(log);
   const size = fs.statSync(archivo).size;
@@ -89,6 +97,8 @@ export async function subirVideo(archivo, titulo, log = console.log) {
     modo = 'borrador';
     data = await api('/post/publish/inbox/video/init/', at, { source_info });
   }
+  if (!data.upload_url || !data.publish_id) throw new Error('TikTok no entregó dónde subir el video: ' + JSON.stringify(data));
+  log(`TikTok: subida iniciada (${modo}, ${(size / 1048576).toFixed(1)} MB, publish_id ${data.publish_id})`);
 
   const buf = fs.readFileSync(archivo);
   for (let i = 0; i < total; i++) {
@@ -98,12 +108,16 @@ export async function subirVideo(archivo, titulo, log = console.log) {
       method: 'PUT',
       headers: { 'Content-Type': 'video/mp4', 'Content-Length': String(fin - ini + 1), 'Content-Range': `bytes ${ini}-${fin}/${size}` },
       body: buf.subarray(ini, fin + 1),
-    });
-    if (!r.ok && r.status !== 201 && r.status !== 206) throw new Error(`TikTok rechazó la subida (HTTP ${r.status}): ${(await r.text()).slice(0, 200)}`);
+      signal: AbortSignal.timeout(300000),
+    }).catch((e) => { throw new Error(`La subida del video a TikTok se cortó: ${e.message}${e.cause ? ' (' + e.cause.message + ')' : ''}`); });
+    const txt = await r.text().catch(() => '');
+    if (!r.ok && r.status !== 201 && r.status !== 206) throw new Error(`TikTok rechazó la subida (HTTP ${r.status}): ${txt.slice(0, 200)}`);
+    log(`TikTok: parte ${i + 1}/${total} subida (HTTP ${r.status})`);
   }
   // Estado final (procesamiento asíncrono): se consulta unos segundos.
   for (let i = 0; i < 24; i++) {
-    const st = await api('/post/publish/status/fetch/', at, { publish_id: data.publish_id }).catch(() => ({}));
+    const st = await api('/post/publish/status/fetch/', at, { publish_id: data.publish_id }).catch((e) => ({ status: 'sin respuesta: ' + e.message }));
+    if (i === 0 || st.status !== 'PROCESSING_UPLOAD') log(`TikTok: estado ${st.status || '?'}${st.fail_reason ? ' (' + st.fail_reason + ')' : ''}`);
     if (st.status === 'FAILED') throw new Error('TikTok no pudo procesar el video: ' + (st.fail_reason || ''));
     if (['SEND_TO_USER_INBOX', 'PUBLISH_COMPLETE'].includes(st.status)) return { modo, publish_id: data.publish_id, status: st.status };
     await new Promise((s) => setTimeout(s, 5000));
