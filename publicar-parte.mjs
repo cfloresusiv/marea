@@ -76,6 +76,9 @@ export async function enlace(id) {
 function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
   if (PRUEBA || !outDir) return;
   const ok = !errorGeneral && resultados.length > 0 && resultados.every((r) => r.estado !== 'error');
+  // Instagram/Facebook sin errores (un fallo de TikTok no convierte el día en "publicar a mano";
+  // "ok" sí lo incluye para que los cron de respaldo reintenten TikTok).
+  const okRedes = !errorGeneral && resultados.length > 0 && resultados.filter((r) => !/^TikTok/.test(r.tipo)).every((r) => r.estado !== 'error');
   const iconos = { publicado: '✅', 'ya estaba': '☑️', error: '❌' };
   // "ya estaba": se recupera la hora y el enlace de la corrida que sí publicó.
   for (const r of resultados) {
@@ -107,28 +110,38 @@ function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
   ].join('\n');
   // TikTok a mano (mientras no esté conectado por API): enlace directo al video y texto listo.
   const reel = posts.find((x) => x.reel);
-  const tiktokManual = reel && !resultados.some((r) => /^TikTok/.test(r.tipo) && r.estado === 'publicado')
-    ? { video: `${cfg.publicUrl}/${reel.archivo}`, texto: reel.ig.replace(/\(link en la bio\)/g, '(link en mi perfil)') }
+  const textoTikTok = reel ? reel.ig.replace(/\(link en la bio\)/g, '(link en mi perfil)') : '';
+  const tiktokOk = resultados.find((r) => /^TikTok/.test(r.tipo) && r.estado === 'publicado');
+  const tiktokError = resultados.find((r) => /^TikTok/.test(r.tipo) && r.estado === 'error');
+  // Video ya enviado a la bandeja de TikTok: solo falta abrirlo, pegar el texto y publicar.
+  const tiktokBandeja = reel && tiktokOk && tiktokOk.modo === 'borrador' ? { texto: textoTikTok, hora: tiktokOk.hora || '' } : null;
+  const tiktokManual = reel && !tiktokOk
+    ? { video: `${cfg.publicUrl}/${reel.archivo}`, texto: textoTikTok, motivo: tiktokError ? tiktokError.error : '' }
     : null;
   const publicados = resultados.filter((r) => r.estado === 'publicado' && r.hora).sort((a, b) => a.hora.localeCompare(b.hora));
   const correo = {
-    asunto: ok ? `Marea · publicado ${hoy} a las ${publicados[0]?.hora ?? ''} ✅` : `Marea · publicación del ${hoy} ⚠️ (publicar a mano)`,
+    asunto: okRedes ? `Marea · publicado ${hoy} a las ${publicados[0]?.hora ?? ''} ✅${tiktokBandeja ? ' · TikTok en tu bandeja' : ''}` : `Marea · publicación del ${hoy} ⚠️ (publicar a mano)`,
     texto: [
       '📅 Publicado hoy:',
       ...resultados.map((r) => `${r.estado === 'publicado' ? (r.hora ?? '') + ' · ' : ''}Instagram ${r.tipo} ${r.estado === 'publicado' ? '✅' : r.estado === 'error' ? '❌ ' + (r.error || '').slice(0, 160) : '☑️'}${r.link ? ' ' + r.link : ''}`.replace('Instagram TikTok', 'TikTok')),
       ...(errorGeneral ? [`❌ ${errorGeneral.slice(0, 300)}`] : []),
-      ...(ok ? ['📘 Facebook: la página Marea lo comparte automáticamente desde Instagram, a la misma hora.'] : []),
-      ...(!ok ? ['', 'Qué hacer: si dice 190, el token de Meta venció (generar uno nuevo y actualizar IG_ACCESS_TOKEN en GitHub). Si dice "API access blocked", revisar alertas en developers.facebook.com → Marea USIV. Para publicar a mano usa el reel y el texto de abajo.'] : []),
+      ...(okRedes ? ['📘 Facebook: la página Marea lo comparte automáticamente desde Instagram, a la misma hora.'] : []),
+      ...(!okRedes ? ['', 'Qué hacer: si dice 190, el token de Meta venció (generar uno nuevo y actualizar IG_ACCESS_TOKEN en GitHub). Si dice "API access blocked", revisar alertas en developers.facebook.com → Marea USIV. Para publicar a mano usa el reel y el texto de abajo.'] : []),
       '', '———', 'Copia y pega en WhatsApp:', '', wsp,
+      ...(tiktokBandeja ? ['', '———', `📱 TIKTOK: el video de hoy ya está en tu bandeja de TikTok (llegó ${tiktokBandeja.hora ? 'a las ' + tiktokBandeja.hora : 'hoy'}).`,
+        '1. Abre TikTok y toca la notificación del video (o Perfil → Borradores / Bandeja).',
+        '2. Pega este texto en la descripción:', '', tiktokBandeja.texto, '',
+        '3. Toca Publicar. Mejor hora en TikTok: 12:00–14:00 o 19:00–21:00.'] : []),
       ...(tiktokManual ? ['', '———', '📱 TIKTOK (a mano, 1 minuto):',
+        ...(tiktokManual.motivo ? [`(El envío automático a tu bandeja de TikTok falló: ${tiktokManual.motivo.slice(0, 200)})`] : []),
         `1. Abre este enlace en el celular y guarda el video (iPhone: Compartir → Guardar video · Android: ⋮ → Descargar): ${tiktokManual.video}`,
         '2. Abre TikTok → + → Subir → elige el video → Siguiente.',
         '3. Pega este texto en la descripción:', '', tiktokManual.texto, '',
         '4. Toca Publicar. Mejor hora en TikTok: 12:00–14:00 o 19:00–21:00.'] : []),
-      ...(!ok && principal ? ['', '———', 'Texto del reel para publicar a mano:', '', principal.ig] : []),
+      ...(!okRedes && principal ? ['', '———', 'Texto del reel para publicar a mano:', '', principal.ig] : []),
     ].join('\n'),
   };
-  const data = { fecha: hoy, ok, error: errorGeneral || null, resultados, wsp, estado, caption: principal?.ig || '', tiktokManual, correo };
+  const data = { fecha: hoy, ok, okRedes, error: errorGeneral || null, resultados, wsp, estado, caption: principal?.ig || '', tiktokManual, tiktokBandeja, correo };
   try { fs.mkdirSync(outDir, { recursive: true }); fs.writeFileSync(path.join(outDir, `resultado-${hoy}.json`), JSON.stringify(data, null, 1)); log(`Resultado guardado: resultado-${hoy}.json (${ok ? 'ok' : 'con errores'})`); }
   catch (e) { log('No pude guardar el resultado:', e.message); }
 }
@@ -789,12 +802,25 @@ export async function publicar(hoy, outDir, posts) {
         resultados.push({ tipo: `TikTok · ${tipoPost(post)}`, archivo: post.archivo, estado: 'ya estaba' });
       } else {
         try {
-          const r = await tiktok.subirVideo(path.join(outDir, post.archivo), post.ig, log);
+          let r;
+          try { r = await tiktok.subirVideo(path.join(outDir, post.archivo), post.ig, log); }
+          catch (e1) {
+            // Reintento único tras 60 s, salvo bloqueos que no se arreglan reintentando.
+            if (/spam_risk|scope|access_token_invalid|invalid_grant|unaudited/i.test(e1.message)) throw e1;
+            log('TikTok falló, reintento en 60 s:', e1.message);
+            await new Promise((s) => setTimeout(s, 60000));
+            r = await tiktok.subirVideo(path.join(outDir, post.archivo), post.ig, log);
+          }
           log(`TikTok ${r.modo}: ${r.status} (${r.publish_id})`);
           resultados.push({ tipo: `TikTok · ${tipoPost(post)}`, archivo: post.archivo, estado: 'publicado', modo: r.modo, link: r.modo === 'borrador' ? 'En tu bandeja de TikTok: ábrelo y toca Publicar' : '' });
         } catch (e) {
           log('ERROR TikTok:', e.message);
-          resultados.push({ tipo: `TikTok · ${tipoPost(post)}`, archivo: post.archivo, estado: 'error', error: e.message });
+          const error = /spam_risk_too_many_pending_share/.test(e.message)
+            ? 'Tu bandeja de TikTok ya tiene 5 videos sin publicar (límite de TikTok). Publica o borra los pendientes y mañana vuelve a llegar solo.'
+            : /invalid_grant|refresh_token|access_token_invalid/i.test(e.message)
+              ? 'La conexión con TikTok venció: vuelve a conectarla (README → TikTok, pasos 6 y 7). ' + e.message
+              : e.message;
+          resultados.push({ tipo: `TikTok · ${tipoPost(post)}`, archivo: post.archivo, estado: 'error', error });
         }
       }
     }

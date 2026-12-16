@@ -210,7 +210,9 @@ Cada reel sale con **voz en off** y **música de fondo**, y la música baja sola
 
 El robot sube cada reel a TikTok con la API oficial (*Content Posting API*).
 
-- **Modo `borrador`** (por defecto): el video llega a la **bandeja de entrada de TikTok** de @mareausiv, con una notificación. Lo abres, le pones música en tendencia si quieres, y tocas **Publicar**.
+- **Modo `borrador`** (por defecto, el elegido): cada mañana el reel llega solo a la **bandeja de TikTok** de @mareausiv, con una notificación. Lo abres, pegas el texto que trae el correo del día (TikTok no deja mandar la descripción a la bandeja), le pones música en tendencia si quieres, y tocas **Publicar**.
+  - Si el envío falla, el correo trae los pasos para subirlo a mano y el motivo. Los horarios de respaldo reintentan solos.
+  - TikTok acepta como máximo **5 videos sin publicar** en la bandeja en 24 h. Si se juntan más, el envío falla hasta que publiques o borres los pendientes.
 - **Modo `directo`**: publica solo. TikTok lo permite en **público** recién cuando **audita la app**, lo que toma unas semanas. Antes de eso, los videos quedan privados. Para activarlo, crea la variable `TIKTOK_MODO=directo` después de la auditoría.
 
 ### Configurar TikTok (una vez)
@@ -226,18 +228,19 @@ El robot sube cada reel a TikTok con la API oficial (*Content Posting API*).
    - **Login Kit**, con la Redirect URI `https://marea.usiv.cl/tiktok/`.
    - **Content Posting API**, con *Direct Post* activado.
    - Los scopes deben ser `user.info.basic`, `video.upload` y `video.publish`.
-4. En **Sandbox**, agrega la cuenta @mareausiv como *Target user*. Así funciona mientras la app está en revisión.
+4. En **Sandbox**, agrega la cuenta @mareausiv como *Target user*. El modo bandeja debería funcionar en Sandbox sin enviar la app a revisión (TikTok solo excluye del Sandbox los videos públicos). Usa las credenciales del Sandbox en el paso 5.
 5. Copia la **Client key** y el **Client secret**. En GitHub, ve a **marea → Settings → Secrets and variables → Actions** y créalos como `TIKTOK_CLIENT_KEY` y `TIKTOK_CLIENT_SECRET`. `GH_PAT` ya existe.
 6. Abre **https://marea.usiv.cl/tiktok/**, pega la Client key, toca **Conectar con TikTok** y autoriza con @mareausiv. La página te muestra un **código**.
 7. En GitHub, ve a **Actions → Conectar TikTok → Run workflow**, pega el código y ejecútalo. El código vence en 10 minutos. Así queda el secreto `TIKTOK_REFRESH_TOKEN`, que dura 1 año y se renueva solo.
-8. Cuando quieras publicación 100 % automática, ve a developers.tiktok.com → tu app → **Submit for review** y explica el uso: *"publicar el parte de pesca diario de nuestra propia cuenta"*. Cuando la aprueben, crea la variable `TIKTOK_MODO=directo`.
+8. Si TikTok rechaza el envío desde el Sandbox, ve a developers.tiktok.com → tu app → **Submit for review** pidiendo solo *Content Posting API* (subida a la bandeja), y cambia a las credenciales de producción.
+9. Publicación 100 % automática (`TIKTOK_MODO=directo`): ojo, las guías de TikTok no aceptan apps que solo publican en las cuentas propias, así que la auditoría probablemente no se apruebe. Sin auditoría, los videos quedan privados.
 
 ## Correo diario automático (lo envía GitHub)
 
 Al terminar cada publicación, GitHub manda un correo con:
 - La **hora exacta** de cada publicación en Instagram. Facebook la comparte a la misma hora.
 - El **texto para WhatsApp**.
-- El **paso a paso para subir el reel a TikTok**.
+- **TikTok:** el aviso de que el reel ya está en tu bandeja, con el texto para pegar. Si el envío falló, el paso a paso para subirlo a mano.
 
 No depende de ningún PC ni de otra herramienta. Se configura una vez:
 

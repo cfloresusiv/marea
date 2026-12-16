@@ -7,7 +7,8 @@ import fs from 'node:fs';
 
 const API = 'https://open.tiktokapis.com/v2';
 export const REDIRECT_URI = process.env.TIKTOK_REDIRECT_URI || 'https://marea.usiv.cl/tiktok/';
-export const SCOPES = 'user.info.basic,video.upload,video.publish';
+// Los mismos permisos que pide marea.usiv.cl/tiktok/. El modo bandeja usa solo video.upload.
+export const SCOPES = process.env.TIKTOK_SCOPES || 'user.info.basic,video.upload,video.publish';
 
 const cfg = () => ({
   key: process.env.TIKTOK_CLIENT_KEY || '',
