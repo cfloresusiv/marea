@@ -240,7 +240,7 @@ El robot sube cada reel a TikTok con la API oficial (*Content Posting API*).
 Al terminar cada publicación, GitHub manda un correo con:
 - La **hora exacta** de cada publicación en Instagram. Facebook la comparte a la misma hora.
 - El **texto para WhatsApp**.
-- **TikTok:** el aviso de que el reel ya está en tu bandeja, con el texto para pegar. Si el envío falló, el paso a paso para subirlo a mano.
+- **TikTok:** el aviso de que el reel ya está en tu bandeja, con el texto para pegar. Si el envío falló, el motivo (sin pasos a mano).
 
 No depende de ningún PC ni de otra herramienta. Se configura una vez:
 

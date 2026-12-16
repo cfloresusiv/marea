@@ -201,18 +201,9 @@ async function publicar(id, outDir) {
     }
     salida.tiktok = tiktok;
   }
-  const lineasTikTok = !conTikTok ? [] : tiktok?.ok && tiktok.modo === 'borrador'
-    ? ['', '———', `📱 TIKTOK: el video ya está en tu bandeja de TikTok (llegó a las ${tiktok.hora}).`,
-      '1. Abre la notificación de TikTok en el celular (Bandeja de entrada → Notificaciones del sistema).',
-      '2. Pega el "Texto publicado" de abajo como descripción.',
-      '3. Toca Publicar.']
-    : tiktok?.ok
-      ? ['', '———', `📱 TIKTOK: publicado a las ${tiktok.hora}.`]
-      : ['', '———', '📱 TIKTOK (a mano, 1 minuto):', ...(tiktok?.error ? [`(El envío automático a tu bandeja de TikTok falló: ${tiktok.error})`] : []),
-        `1. Descarga el video: ${cfg.publicUrl}/${post.archivo}`,
-        '2. TikTok → + → Subir → elige el video.',
-        '3. Pega el "Texto publicado" de abajo como descripción.',
-        '4. Toca Publicar.'];
+  const lineasTikTok = !conTikTok ? [] : tiktok?.ok
+    ? ['', '———', `📱 TIKTOK: el video ya está en tu bandeja de TikTok (llegó a las ${tiktok.hora}). Ábrelo en la app (Bandeja de entrada → Notificaciones del sistema), pega el "Texto publicado" de abajo y toca Publicar.`]
+    : ['', '———', `📱 TIKTOK: el video no llegó a tu bandeja de TikTok${tiktok?.error ? ': ' + tiktok.error : '.'}`];
   const historias = p.productos.map((x, i) => `${i + 1}. ${x.nombre}: ${x.enlace}`).join('\n');
   salida.correo = {
     asunto: (salida.ok ? `Marea · equipo ${p.especie} publicado${salida.hora ? ' a las ' + salida.hora : ''}: falta la historia con enlace` : `Marea · no se pudo publicar el equipo de ${p.especie} ⚠️`) + (tiktok?.ok && tiktok.modo === 'borrador' ? ' · TikTok en tu bandeja' : ''),

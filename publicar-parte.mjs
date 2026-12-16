@@ -108,7 +108,7 @@ function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
     ...(ok ? ['📘 Facebook: la página Marea lo comparte automáticamente desde Instagram, a la misma hora.'] : []),
     ...(principal ? [`Reel/imagen de hoy: ${cfg.publicUrl}/${principal.archivo}`] : []),
   ].join('\n');
-  // TikTok a mano (mientras no esté conectado por API): enlace directo al video y texto listo.
+  // TikTok: el reel va a la bandeja de TikTok; el correo solo avisa (o dice por qué no llegó).
   const reel = posts.find((x) => x.reel);
   const textoTikTok = reel ? reel.ig.replace(/\(link en la bio\)/g, '(link en mi perfil)') : '';
   const tiktokOk = resultados.find((r) => /^TikTok/.test(r.tipo) && r.estado === 'publicado');
@@ -129,15 +129,9 @@ function guardarResultado(hoy, outDir, errorGeneral, posts = []) {
       ...(!okRedes ? ['', 'Qué hacer: si dice 190, el token de Meta venció (generar uno nuevo y actualizar IG_ACCESS_TOKEN en GitHub). Si dice "API access blocked", revisar alertas en developers.facebook.com → Marea USIV. Para publicar a mano usa el reel y el texto de abajo.'] : []),
       '', '———', 'Copia y pega en WhatsApp:', '', wsp,
       ...(tiktokBandeja ? ['', '———', `📱 TIKTOK: el video de hoy ya está en tu bandeja de TikTok (llegó ${tiktokBandeja.hora ? 'a las ' + tiktokBandeja.hora : 'hoy'}).`,
-        '1. Abre TikTok y toca la notificación del video (o Perfil → Borradores / Bandeja).',
-        '2. Pega este texto en la descripción:', '', tiktokBandeja.texto, '',
-        '3. Toca Publicar. Mejor hora en TikTok: 12:00–14:00 o 19:00–21:00.'] : []),
-      ...(tiktokManual ? ['', '———', '📱 TIKTOK (a mano, 1 minuto):',
-        ...(tiktokManual.motivo ? [`(El envío automático a tu bandeja de TikTok falló: ${tiktokManual.motivo.slice(0, 200)})`] : []),
-        `1. Abre este enlace en el celular y guarda el video (iPhone: Compartir → Guardar video · Android: ⋮ → Descargar): ${tiktokManual.video}`,
-        '2. Abre TikTok → + → Subir → elige el video → Siguiente.',
-        '3. Pega este texto en la descripción:', '', tiktokManual.texto, '',
-        '4. Toca Publicar. Mejor hora en TikTok: 12:00–14:00 o 19:00–21:00.'] : []),
+        'Ábrelo en la app (Bandeja de entrada → Notificaciones del sistema), pega este texto y toca Publicar:', '', tiktokBandeja.texto] : []),
+      ...(tiktokManual ? ['', '———', `📱 TIKTOK: hoy el video no llegó a tu bandeja de TikTok${tiktokManual.motivo ? ': ' + tiktokManual.motivo.slice(0, 200) : '.'}`,
+        `Video: ${tiktokManual.video}`] : []),
       ...(!okRedes && principal ? ['', '———', 'Texto del reel para publicar a mano:', '', principal.ig] : []),
     ].join('\n'),
   };
