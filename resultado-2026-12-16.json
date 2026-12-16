@@ -4,26 +4,23 @@
  "error": null,
  "resultados": [
   {
-   "hora": "07:03",
    "tipo": "Reel",
    "archivo": "reel-2026-12-16.mp4",
    "estado": "publicado",
-   "id": "17983655829187480",
+   "hora": "07:03",
    "link": "https://www.instagram.com/reel/DhAWA6Fwln4/"
   },
   {
-   "hora": "07:04",
    "tipo": "Historia",
    "archivo": "reel-2026-12-16.mp4",
    "estado": "publicado",
-   "id": "18129504388927255"
+   "hora": "07:04"
   },
   {
-   "hora": "07:07",
    "tipo": "Pesca responsable",
    "archivo": "normativa-lenguado-2026-12-16.jpg",
    "estado": "publicado",
-   "id": "18107258942429591",
+   "hora": "07:07",
    "link": "https://www.instagram.com/p/DhAWfmjjd-k/"
   }
  ],
