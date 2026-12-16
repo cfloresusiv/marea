@@ -172,9 +172,50 @@ async function publicar(id, outDir) {
     Object.assign(salida, { ok: false, estado: 'error', error: e.message });
     log('ERROR:', e.message); process.exitCode = 1;
   }
+  // TikTok: el reel va a la bandeja de TikTok de Marea; Cristian solo pega el texto y toca Publicar.
+  // Solo con una publicación nueva en Instagram: si Instagram falla, el flujo reintenta y no se duplica en la bandeja.
+  let tiktok = null;
+  const conTikTok = post.reel && salida.estado === 'publicado';
+  if (conTikTok) {
+    const tt = await import('./tiktok.mjs');
+    if (!tt.tiktokActivo()) tiktok = { ok: false, error: 'TikTok no está conectado' };
+    else {
+      const archivo = path.join(outDir, post.archivo);
+      for (let intento = 1; intento <= 2 && !tiktok?.ok; intento++) {
+        try {
+          const r = await tt.subirVideo(archivo, post.ig, log);
+          const hora = new Date().toLocaleTimeString('es-CL', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false });
+          tiktok = { ok: true, ...r, hora };
+          log('TikTok:', JSON.stringify(r));
+        } catch (e) {
+          tiktok = { ok: false, error: e.message };
+          log('ERROR TikTok:', e.message);
+          if (/spam_risk|scope|access_token_invalid|invalid_grant|unaudited/i.test(e.message)) break;
+          if (intento === 1) await new Promise((s) => setTimeout(s, 60000));
+        }
+      }
+      if (tiktok && !tiktok.ok) {
+        if (/spam_risk/i.test(tiktok.error)) tiktok.error = 'Tu bandeja de TikTok ya tiene 5 videos sin publicar: publica o descarta alguno.';
+        else if (/access_token_invalid|invalid_grant/i.test(tiktok.error)) tiktok.error = 'La conexión con TikTok venció: vuelve a conectarla (README → TikTok, pasos 6 y 7).';
+      }
+    }
+    salida.tiktok = tiktok;
+  }
+  const lineasTikTok = !conTikTok ? [] : tiktok?.ok && tiktok.modo === 'borrador'
+    ? ['', '———', `📱 TIKTOK: el video ya está en tu bandeja de TikTok (llegó a las ${tiktok.hora}).`,
+      '1. Abre la notificación de TikTok en el celular (Bandeja de entrada → Notificaciones del sistema).',
+      '2. Pega el "Texto publicado" de abajo como descripción.',
+      '3. Toca Publicar.']
+    : tiktok?.ok
+      ? ['', '———', `📱 TIKTOK: publicado a las ${tiktok.hora}.`]
+      : ['', '———', '📱 TIKTOK (a mano, 1 minuto):', ...(tiktok?.error ? [`(El envío automático a tu bandeja de TikTok falló: ${tiktok.error})`] : []),
+        `1. Descarga el video: ${cfg.publicUrl}/${post.archivo}`,
+        '2. TikTok → + → Subir → elige el video.',
+        '3. Pega el "Texto publicado" de abajo como descripción.',
+        '4. Toca Publicar.'];
   const historias = p.productos.map((x, i) => `${i + 1}. ${x.nombre}: ${x.enlace}`).join('\n');
   salida.correo = {
-    asunto: salida.ok ? `Marea · equipo ${p.especie} publicado${salida.hora ? ' a las ' + salida.hora : ''}: falta la historia con enlace` : `Marea · no se pudo publicar el equipo de ${p.especie} ⚠️`,
+    asunto: (salida.ok ? `Marea · equipo ${p.especie} publicado${salida.hora ? ' a las ' + salida.hora : ''}: falta la historia con enlace` : `Marea · no se pudo publicar el equipo de ${p.especie} ⚠️`) + (tiktok?.ok && tiktok.modo === 'borrador' ? ' · TikTok en tu bandeja' : ''),
     texto: [
       salida.ok ? `✅ ${post.reel ? 'Reel' : 'Carrusel'} "${p.titulo}" en Instagram ${salida.link || ''}` : `❌ ${salida.error}`,
       salida.ok ? '📘 Facebook lo comparte solo desde Instagram.' : '',
@@ -184,6 +225,7 @@ async function publicar(id, outDir) {
       '3. Escribe en la historia: "Enlace de afiliado".',
       '4. Publica y agrégala a la destacada "Equipo".',
       '', 'Enlaces:', historias,
+      ...lineasTikTok,
       '', post.reel ? 'Video:' : 'Imágenes:', ...(post.reel ? [`${cfg.publicUrl}/${post.archivo}`] : post.archivos.map((a) => `${cfg.publicUrl}/${a}`)),
       '', '———', 'Texto publicado:', '', post.ig,
     ].join('\n'),

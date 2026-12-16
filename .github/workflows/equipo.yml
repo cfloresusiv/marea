@@ -1,6 +1,7 @@
 # Marea · Equipo recomendado (enlaces de afiliado de Mercado Libre), según equipo.json.
 # Cada 15 minutos revisa si toca un post APROBADO ("aprobado": true) y lo publica como reel en Instagram
 # (Facebook lo comparte solo). Si GitHub llega más de 4 horas tarde, no publica (EQUIPO_VENTANA_HORAS).
+# El reel también llega a la bandeja de TikTok de Marea (se publica con un toque).
 # La historia con sticker de enlace va a mano: la API de Instagram no permite stickers. Llega un correo con los enlaces.
 name: Equipo recomendado
 
@@ -44,6 +45,11 @@ jobs:
       PUBLIC_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
       MODO: ${{ github.event.inputs.modo || 'publicar' }}
       FORMATO: ${{ github.event.inputs.formato || 'reel' }}
+      TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+      TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+      TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+      TIKTOK_MODO: borrador
+      TIKTOK_REFRESH_NUEVO_ARCHIVO: /tmp/tiktok-refresh
     steps:
       - uses: actions/checkout@v4
 
@@ -119,6 +125,16 @@ jobs:
         run: |
           rm -rf medios && cp -r /tmp/equipo medios
           node equipo.mjs --publicar "${{ steps.toca.outputs.id }}" medios
+
+      - name: Guardar el refresh token nuevo de TikTok (si cambió)
+        if: always() && steps.toca.outputs.id != '' && env.MODO == 'publicar'
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          [ -s /tmp/tiktok-refresh ] || exit 0
+          [ -n "$GH_TOKEN" ] || { echo "Falta GH_PAT: no pude guardar el token nuevo de TikTok"; exit 0; }
+          gh secret set TIKTOK_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < /tmp/tiktok-refresh
+          rm -f /tmp/tiktok-refresh
 
       - name: Guardar el resultado y avisar por correo
         if: always() && steps.toca.outputs.id != '' && env.MODO == 'publicar'
